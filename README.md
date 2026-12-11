@@ -1,301 +1,159 @@
-# Smart Ambulance
+# 🚑 Smart Ambulance Dispatch System
 
-🚑 🏥 🚨 🚑
+### 🏥 A Smarter Approach to Emergency Medical Transportation
 
-**A Smarter Approach to Emergency Medical Transportation**
+*🚨 Every Second Matters. Every Connection Counts.*
 
-*Every second matters. Every connection counts.*
+![Backend Deployed](https://img.shields.io/badge/Backend-Deployed-brightgreen?style=for-the-badge)
+![Frontend Deployed](https://img.shields.io/badge/Frontend-Deployed-brightgreen?style=for-the-badge)
+![Website Development](https://img.shields.io/badge/Website-Under_Development-orange?style=for-the-badge)
 
-![Status](https://img.shields.io/badge/Status-In%20Development-e63946?style=flat-square)
-![Domain](https://img.shields.io/badge/Domain-Healthcare-f08080?style=flat-square)
+![Python](https://img.shields.io/badge/Python-3776AB?style=flat-square&logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=flat-square&logo=fastapi&logoColor=white)
+![React](https://img.shields.io/badge/React-61DAFB?style=flat-square&logo=react&logoColor=black)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?style=flat-square&logo=postgresql&logoColor=white)
+![PostGIS](https://img.shields.io/badge/PostGIS-336791?style=flat-square&logo=postgresql&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-2496ED?style=flat-square&logo=docker&logoColor=white)
+![Scikit Learn](https://img.shields.io/badge/Scikit_Learn-F7931E?style=flat-square&logo=scikitlearn&logoColor=white)
+![Vercel](https://img.shields.io/badge/Frontend-Vercel-black?style=flat-square&logo=vercel)
+![Render](https://img.shields.io/badge/Backend-Render-purple?style=flat-square&logo=render)
 
 ---
 
-## 🚑 About the Project
+## 🚨 About the Project
 
-Smart Ambulance is a real-time emergency response platform that helps users locate nearby ambulances, track their live locations, and access navigation through interactive maps.
+Smart Ambulance Dispatch System is an intelligent emergency response platform designed to make medical transportation faster, smarter, and more accessible.
 
-The project focuses on making emergency medical transportation more accessible, particularly in rural and underserved areas, by connecting patients, ambulance drivers, dispatch teams, and hospitals through one platform.
+It connects patients, ambulance drivers, dispatch teams, and hospitals through a unified platform featuring real-time GPS tracking, intelligent ambulance allocation, route optimization, hospital recommendations, and predictive analytics.
 
-It combines GPS tracking, mapping services, intelligent ambulance allocation, and predictive analytics to improve emergency coordination.
+By combining geospatial technologies, machine learning, and real-time communication, the project aims to improve emergency coordination, particularly in rural and underserved areas.
 
-## 🏥 Key Features
+The goal is simple: make emergency transportation more coordinated, accessible, and efficient, where every second matters. 🚑
 
-- 🚑 **Live Ambulance Tracking:** Monitor ambulance locations and movement through interactive maps with live GPS updates.
+## 🌐 Deployment & Access
+
+The current application build has been successfully deployed online, making the existing frontend and backend services accessible through their respective deployment environments.
+
+The website is still under active development, with additional features, integrations, UI improvements, testing, and optimization in progress.
+
+| Service | Access |
+|---|---|
+| 💻 Frontend | [Launch Smart Ambulance](https://smart-ambulance-dispatch-system-alpha.vercel.app/driver) |
+| ⚙️ Backend API | [Access Backend](https://smart-ambulance-dispatch-system.onrender.com/) |
+| 📘 Swagger UI | [Explore API Documentation](https://smart-ambulance-dispatch-system.onrender.com/docs) |
+| 📖 ReDoc | [View API Reference](https://smart-ambulance-dispatch-system.onrender.com/redoc) |
+
+![Backend](https://img.shields.io/badge/Backend-DEPLOYED-brightgreen?style=flat-square)
+![Frontend](https://img.shields.io/badge/Frontend-DEPLOYED-brightgreen?style=flat-square)
+![Website](https://img.shields.io/badge/Website-IN_DEVELOPMENT-orange?style=flat-square)
+
+## ✨ Key Features
+
+- 🚑 **Live Ambulance Tracking:** Monitor ambulance locations through interactive maps and real-time GPS updates.
 - 📍 **Location-Based Discovery:** Find nearby ambulances using geographical coordinates.
-- 🚨 **Smart Ambulance Allocation:** Identify suitable ambulances based on emergency severity, distance, availability, and medical equipment.
-- 🗺️ **Interactive Maps & Navigation:** Support OpenStreetMap, Mapbox, and Google Maps for location search and route planning.
-- 🏥 **Hospital Coordination:** Recommend hospitals based on arrival time, emergency room availability, ICU capacity, and medical facilities.
-- 📊 **Predictive Insights:** Use machine learning to forecast emergency call demand and improve resource planning.
+- 🚨 **Intelligent Dispatch:** Allocate ambulances based on emergency severity, travel time, availability, and medical equipment.
+- 🗺️ **Multi-Provider Mapping:** Support for OpenStreetMap, OSRM, Mapbox, and Google Maps.
+- 🏥 **Hospital Coordination:** Recommend hospitals based on arrival time, ICU capacity, emergency room availability, and medical facilities.
+- 📡 **Real-Time Communication:** WebSocket updates, GPS telemetry, and automatic arrival detection.
+- 📱 **SMS & WhatsApp Tracking:** Shareable public ambulance tracking links without requiring recipients to log in.
+- 🩺 **Voice Navigation:** Turn-by-turn driving instructions using the Web Speech API.
+- 📊 **Predictive Analytics:** Machine learning-based emergency demand forecasting.
 
-## 🩺 Key Architecture & Technical Features
+## 🧠 Intelligent System Capabilities
 
-### 1. Mapping, Geocoding & Routing
+### 🚑 Ambulance Allocation
 
-The application supports three mapping providers:
+Evaluates driving travel time, emergency severity, ALS/BLS/PTS vehicle capabilities, medical equipment, and operational readiness. Prevents double assignments through availability locking.
 
-**OpenStreetMap + OSRM (Default)**
-- Global road network data.
-- Nominatim for forward and reverse geocoding.
-- OSRM for route planning and alternative routes.
-- No paid API key required.
+### 🗺️ Mapping & Navigation
 
-**Mapbox (Optional)**
-- Custom map styles: Streets, Satellite, Navigation Day/Night, and Dark.
-- Mapbox Geocoding v5.
-- Traffic-aware driving directions.
+Supports OpenStreetMap with OSRM as the default provider, alongside optional Mapbox and Google Maps integrations. Includes geocoding, alternative routes, and traffic-aware directions where supported.
 
-**Google Maps (Optional)**
-- Interactive Google Maps interface.
-- Global geocoding.
-- Traffic-adjusted directions using `duration_in_traffic`.
+### 📍 GPS & Geofencing
 
-The active provider can be changed from the `/settings` page. Automatic fallback handling is also included if a provider is unavailable or its API key is missing.
+Uses browser geolocation or simulated road-based movement. A 100-metre geofence detects arrival at emergency scenes and hospitals, triggering real-time status updates.
 
-### 2. Ambulance Allocation
+### 🏥 Hospital Recommendation
 
-The system evaluates available ambulances using:
+Evaluates estimated arrival time, emergency room availability, ICU capacity, trauma facilities, cardiac care, and burn treatment facilities.
 
-- Driving distance and estimated travel time.
-- Emergency severity: Critical, High, Medium, and Low.
-- Medical equipment such as ventilators, defibrillators, cardiac monitors, and oxygen.
-- Vehicle capabilities: ALS, BLS, and PTS.
-- Ambulance availability and operational readiness.
+### 📈 Emergency Demand Forecasting
 
-It also prevents double assignments and provides transparent allocation scores.
-
-### 3. GPS Navigation & Public Tracking
-
-**Driver Interface (`/driver`)**
-
-- Mobile-friendly driver dashboard.
-- Live GPS tracking using `navigator.geolocation`.
-- Demo mode with simulated road-based movement.
-- Voice-based turn-by-turn navigation using the Web Speech API.
-
-**Automatic Arrival Detection**
-
-A 100-metre geofence detects when an ambulance reaches its destination and automatically updates its status to `ARRIVED_SCENE` or `ARRIVED_HOSPITAL`.
-
-Real-time updates are communicated through WebSockets.
-
-**Public Tracking (`/track/:token`)**
-
-Callers can receive a shareable tracking link through SMS or WhatsApp and follow ambulance movement without logging in.
-
-### 4. Hospital Triage & Demand Forecasting
-
-The system recommends hospitals by considering:
-
-- Estimated arrival time.
-- Emergency room availability.
-- ICU capacity.
-- Trauma centre facilities.
-- Cardiac care and burn treatment facilities.
-
-A machine learning pipeline using Scikit-learn's `RandomForestRegressor` also forecasts emergency call demand over the next 24 hours.
+Uses Scikit-learn's `RandomForestRegressor` to forecast emergency call demand over the next 24 hours.
 
 ## 🛠️ Technology Stack
 
-| Area | Technologies |
+| Category | Technologies |
 |---|---|
-| Backend | Python, FastAPI |
-| Frontend | React, JavaScript |
-| Database | PostgreSQL, PostGIS |
-| Maps | OpenStreetMap, OSRM, Mapbox, Google Maps |
-| Geocoding | Nominatim, Mapbox, Google Maps |
-| Real-Time Updates | WebSockets |
-| Navigation | GPS, Web Speech API |
-| Machine Learning | Scikit-learn, RandomForestRegressor |
-| Deployment | Docker, Docker Compose, Nginx |
-
-## 💻 Running the Project Locally
-
-### Prerequisites
-
-- Python 3.10 or later (tested with Python 3.14).
-- Node.js 18 or later.
-- npm.
-
-### 1. Backend Setup
-
-```bash
-cd backend
-
-python3 -m venv venv
-source venv/bin/activate
-
-pip install -r requirements.txt
-
-cp .env.example .env
-
-# Seed the database
-PYTHONPATH=. python app/database/seed_data.py
-
-# Start the backend server
-PYTHONPATH=. uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
-```
-
-Backend API documentation: `http://localhost:8000/docs`
-
-### 2. Frontend Setup
-
-Open another terminal:
-
-```bash
-cd frontend
-
-npm install
-
-npm run dev -- --host 127.0.0.1 --port 3000
-```
-
-Open the application at `http://localhost:3000`.
+| 💻 Frontend | React, TypeScript, Tailwind CSS |
+| ⚙️ Backend | Python, FastAPI |
+| 🗄️ Database | PostgreSQL, PostGIS |
+| 🗺️ Mapping | OpenStreetMap, OSRM, Mapbox, Google Maps |
+| 📡 Communication | WebSockets |
+| 🧠 Machine Learning | Scikit-learn, RandomForestRegressor |
+| 🩺 Navigation | GPS, Web Speech API |
+| 🐳 Containerization | Docker, Docker Compose, Nginx |
+| ☁️ Deployment | Vercel, Render |
 
 ## 🐳 Docker Deployment
 
-The application supports Docker deployment with PostgreSQL/PostGIS, FastAPI, and an Nginx-served React frontend.
+The project supports containerized deployment using Docker and Docker Compose.
+
+Make sure Docker and Docker Compose are installed, then run:
 
 ```bash
 docker compose up --build -d
 ```
 
-Optional mapping configuration can be added to your `.env` file:
+This starts the configured application services:
 
-```env
-MAP_PROVIDER=
-MAPBOX_ACCESS_TOKEN=
-GOOGLE_MAPS_API_KEY=
+- ⚙️ FastAPI backend
+- 💻 React frontend served through Nginx
+- 🗄️ PostgreSQL with PostGIS
+
+To stop the containers:
+
+```bash
+docker compose down
 ```
 
-Once running, access the services:
-
-| Service | URL |
-|---|---|
-| Application | `http://localhost:3000` |
-| Backend API | `http://localhost:8000/docs` |
-| Health Check | `http://localhost:8000/health` |
+![Docker](https://img.shields.io/badge/Docker-CONTAINERIZED-2496ED?style=flat-square&logo=docker&logoColor=white)
+![Docker Compose](https://img.shields.io/badge/Docker_Compose-SUPPORTED-2496ED?style=flat-square&logo=docker&logoColor=white)
 
 ## 📁 Project Structure
 
 ```text
 Smart-Ambulance-Dispatch-System/
 │
-├── .vscode/
-│   ├── extensions.json
-│   ├── launch.json
-│   └── settings.json
-│
 ├── backend/
 │   ├── app/
-│   │   ├── api/
-│   │   │   └── endpoints/
-│   │   │       ├── ambulances.py
-│   │   │       ├── analytics.py
-│   │   │       ├── auth.py
-│   │   │       ├── dispatch.py
-│   │   │       ├── driver.py
-│   │   │       ├── emergencies.py
-│   │   │       ├── hospitals.py
-│   │   │       ├── rider.py
-│   │   │       ├── routes.py
-│   │   │       └── settings.py
-│   │   │
+│   │   ├── api/endpoints/
 │   │   ├── core/
-│   │   │   ├── config.py
-│   │   │   └── security.py
-│   │   │
 │   │   ├── database/
-│   │   │   ├── seed_data.py
-│   │   │   └── session.py
-│   │   │
 │   │   ├── dispatch/
-│   │   │   └── engine.py
-│   │   │
 │   │   ├── ml/
-│   │   │   └── emergency_model.py
-│   │   │
 │   │   ├── models/
-│   │   │   ├── __init__.py
-│   │   │   └── all_models.py
-│   │   │
 │   │   ├── schemas/
-│   │   │   └── all_schemas.py
-│   │   │
 │   │   ├── services/
-│   │   │   ├── map_providers/
-│   │   │   │   ├── __init__.py
-│   │   │   │   ├── base.py
-│   │   │   │   ├── google_maps.py
-│   │   │   │   ├── manager.py
-│   │   │   │   ├── mapbox.py
-│   │   │   │   └── osm_osrm.py
-│   │   │   │
-│   │   │   ├── geofence.py
-│   │   │   ├── gps_simulator.py
-│   │   │   ├── hospital_engine.py
-│   │   │   ├── routing.py
-│   │   │   └── websocket_manager.py
-│   │   │
+│   │   │   └── map_providers/
 │   │   └── main.py
-│   │
 │   ├── tests/
-│   │   ├── test_enhancements.py
-│   │   └── test_multi_provider_maps.py
-│   │
-│   ├── .env.example
 │   ├── Dockerfile
 │   └── requirements.txt
 │
 ├── frontend/
 │   ├── src/
 │   │   ├── components/
-│   │   │   ├── DispatchModal.tsx
-│   │   │   ├── DispatcherTrackingDrawer.tsx
-│   │   │   └── ShareTrackingModal.tsx
-│   │   │
 │   │   ├── context/
-│   │   │   └── AuthContext.tsx
-│   │   │
 │   │   ├── layouts/
-│   │   │   └── AppLayout.tsx
-│   │   │
 │   │   ├── maps/
-│   │   │   ├── GoogleMapRenderer.tsx
-│   │   │   └── LiveMap.tsx
-│   │   │
 │   │   ├── pages/
-│   │   │   ├── AnalyticsPage.tsx
-│   │   │   ├── DashboardPage.tsx
-│   │   │   ├── DriverPage.tsx
-│   │   │   ├── EmergenciesPage.tsx
-│   │   │   ├── FleetPage.tsx
-│   │   │   ├── HospitalsPage.tsx
-│   │   │   ├── LoginPage.tsx
-│   │   │   ├── NewEmergencyPage.tsx
-│   │   │   ├── PublicTrackingPage.tsx
-│   │   │   ├── SettingsPage.tsx
-│   │   │   ├── TrackingPage.tsx
-│   │   │   └── UserRiderPage.tsx
-│   │   │
 │   │   ├── services/
-│   │   │   ├── api.ts
-│   │   │   └── ws.ts
-│   │   │
-│   │   ├── types/
-│   │   │   └── index.ts
-│   │   │
-│   │   ├── App.tsx
-│   │   ├── index.css
-│   │   └── main.tsx
-│   │
+│   │   └── types/
 │   ├── Dockerfile
-│   ├── index.html
 │   ├── nginx.conf
 │   ├── package.json
-│   ├── postcss.config.js
-│   ├── tailwind.config.js
-│   ├── tsconfig.json
 │   └── vite.config.ts
 │
 ├── .gitignore
@@ -303,47 +161,59 @@ Smart-Ambulance-Dispatch-System/
 └── README.md
 ```
 
+## 🔐 Security & Privacy
 
+- 🔑 Sensitive credentials and API keys are managed through environment variables rather than hardcoded in source code.
+- 🛡️ Authentication and role-based access help protect application functionality.
+- 📍 Location information is used for ambulance tracking and emergency coordination.
+- ⚙️ Map provider credentials and application settings can be configured separately.
+- 🚫 Demo credentials, where provided, are intended for testing and should never be used in production.
 
+## 🧪 Testing
 
+The backend test suite covers ambulance allocation, hospital triage, GPS telemetry, geofencing, public tracking, and mapping provider integrations.
 
-## 🔐 Demo Login Credentials
-
-| Role | Name | Email | Password |
-|---|---|---|---|
-| User | Amitabh Kulkarni | `user@reads.org` | `user123` |
-| Driver | Vikram Singh | `driver1@reads.org` | `driver123` |
-
-These accounts are intended for local testing only.
-
-## 🧪 Automated Testing
-
-The backend test suite covers ambulance allocation, hospital triage, GPS telemetry, geofencing, public tracking, and mapping providers.
-
-Run the tests using:
+Run the backend tests using:
 
 ```bash
 PYTHONPATH=backend backend/venv/bin/pytest backend/tests/ -v
 ```
 
-## 🌷 Future Scope
+![Backend Testing](https://img.shields.io/badge/Testing-BACKEND_SUITE-blue?style=flat-square)
+![Development](https://img.shields.io/badge/Quality-UNDER_DEVELOPMENT-orange?style=flat-square)
 
-- AI-based emergency prioritization.
-- Improved ambulance demand prediction.
-- Expanded hospital network integration.
-- More efficient route optimization.
-- Wider deployment across rural and urban regions.
+## 🌱 Future Scope
 
-## 📌 Project Status
+- 🤖 Advanced AI-based emergency prioritization.
+- 📱 Automated SMS and WhatsApp emergency notifications.
+- 🏥 Expanded hospital network integration.
+- 🗺️ Improved traffic-aware route optimization.
+- 📊 More accurate ambulance demand prediction.
+- 🌍 Improved emergency coverage in rural and underserved regions.
+- 📲 Enhanced mobile experience for patients and drivers.
 
-Currently under development.
+## 🚦 Project Status
 
-## About the Author
+![Backend Deployed](https://img.shields.io/badge/Backend-Deployed-brightgreen?style=for-the-badge)
+![Frontend Deployed](https://img.shields.io/badge/Frontend-Deployed-brightgreen?style=for-the-badge)
+![Website Under Development](https://img.shields.io/badge/Website-Under_Development-orange?style=for-the-badge)
+
+**Current Build Deployed | Website Under Active Development**
+
+The existing application is deployed and accessible online. Development is ongoing, with further improvements to functionality, user experience, integrations, testing, and system performance.
+
+## 👩🏻‍💻 About the Author
 
 **Shivangi Bamola**
 
 B.Tech | Artificial Intelligence & Data Science
 
-🚑 🏥 
+Interested in Artificial Intelligence, Machine Learning, and building technology that addresses real-world challenges.
 
-*Every second matters. Every connection counts.*
+*Building technology with the hope of making every second count.* 🚑
+
+---
+
+🚑 **Smart Ambulance Dispatch System** 🚨
+
+
