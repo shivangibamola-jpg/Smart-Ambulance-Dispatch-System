@@ -39,7 +39,7 @@ The website is still under active development, with additional features, integra
 
 | Service | Access |
 |---|---|
-| 💻 Frontend | [Launch Smart Ambulance](https://smart-ambulance-dispatch-system-alpha.vercel.app/driver) |
+| 💻 Frontend | [Launch Smart Ambulance](https://smart-ambulance-dispatch-system-alpha.vercel.app) |
 | ⚙️ Backend API | [Access Backend](https://smart-ambulance-dispatch-system.onrender.com/) |
 | 📘 Swagger UI | [Explore API Documentation](https://smart-ambulance-dispatch-system.onrender.com/docs) |
 | 📖 ReDoc | [View API Reference](https://smart-ambulance-dispatch-system.onrender.com/redoc) |
