@@ -176,6 +176,107 @@ Once running, access the services:
 | Backend API | `http://localhost:8000/docs` |
 | Health Check | `http://localhost:8000/health` |
 
+📁 Repository Structure
+Smart-Ambulance-Dispatch-System/
+├── .vscode/
+│   ├── extensions.json
+│   ├── launch.json
+│   └── settings.json
+├── backend/
+│   ├── app/
+│   │   ├── api/
+│   │   │   └── endpoints/
+│   │   │       ├── ambulances.py
+│   │   │       ├── analytics.py
+│   │   │       ├── auth.py
+│   │   │       ├── dispatch.py
+│   │   │       ├── driver.py
+│   │   │       ├── emergencies.py
+│   │   │       ├── hospitals.py
+│   │   │       ├── rider.py
+│   │   │       ├── routes.py
+│   │   │       └── settings.py
+│   │   ├── core/
+│   │   │   ├── config.py
+│   │   │   └── security.py
+│   │   ├── database/
+│   │   │   ├── seed_data.py
+│   │   │   └── session.py
+│   │   ├── dispatch/
+│   │   │   └── engine.py
+│   │   ├── ml/
+│   │   │   └── emergency_model.py
+│   │   ├── models/
+│   │   │   ├── __init__.py
+│   │   │   └── all_models.py
+│   │   ├── schemas/
+│   │   │   └── all_schemas.py
+│   │   ├── services/
+│   │   │   ├── map_providers/
+│   │   │   │   ├── __init__.py
+│   │   │   │   ├── base.py
+│   │   │   │   ├── google_maps.py
+│   │   │   │   ├── manager.py
+│   │   │   │   ├── mapbox.py
+│   │   │   │   └── osm_osrm.py
+│   │   │   ├── geofence.py
+│   │   │   ├── gps_simulator.py
+│   │   │   ├── hospital_engine.py
+│   │   │   ├── routing.py
+│   │   │   └── websocket_manager.py
+│   │   └── main.py
+│   ├── tests/
+│   │   ├── test_enhancements.py
+│   │   └── test_multi_provider_maps.py
+│   ├── .env.example
+│   ├── Dockerfile
+│   └── requirements.txt
+├── frontend/
+│   ├── src/
+│   │   ├── components/
+│   │   │   ├── DispatchModal.tsx
+│   │   │   ├── DispatcherTrackingDrawer.tsx
+│   │   │   └── ShareTrackingModal.tsx
+│   │   ├── context/
+│   │   │   └── AuthContext.tsx
+│   │   ├── layouts/
+│   │   │   └── AppLayout.tsx
+│   │   ├── maps/
+│   │   │   ├── GoogleMapRenderer.tsx
+│   │   │   └── LiveMap.tsx
+│   │   ├── pages/
+│   │   │   ├── AnalyticsPage.tsx
+│   │   │   ├── DashboardPage.tsx
+│   │   │   ├── DriverPage.tsx
+│   │   │   ├── EmergenciesPage.tsx
+│   │   │   ├── FleetPage.tsx
+│   │   │   ├── HospitalsPage.tsx
+│   │   │   ├── LoginPage.tsx
+│   │   │   ├── NewEmergencyPage.tsx
+│   │   │   ├── PublicTrackingPage.tsx
+│   │   │   ├── SettingsPage.tsx
+│   │   │   ├── TrackingPage.tsx
+│   │   │   └── UserRiderPage.tsx
+│   │   ├── services/
+│   │   │   ├── api.ts
+│   │   │   └── ws.ts
+│   │   ├── types/
+│   │   │   └── index.ts
+│   │   ├── App.tsx
+│   │   ├── index.css
+│   │   └── main.tsx
+│   ├── Dockerfile
+│   ├── index.html
+│   ├── nginx.conf
+│   ├── package.json
+│   ├── postcss.config.js
+│   ├── tailwind.config.js
+│   ├── tsconfig.json
+│   └── vite.config.ts
+├── .gitignore
+├── docker-compose.yml
+└── README.md
+
 ## 🔐 Demo Login Credentials
 
 | Role | Name | Email | Password |
