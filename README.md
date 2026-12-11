@@ -1,45 +1,207 @@
 # Smart Ambulance
 
-Smart Ambulance is a real time emergency response platform that helps users locate nearby ambulances, track their live locations, and access navigation through interactive maps. Using geolocation and mapping technologies, it aims to improve ambulance accessibility, coordination, and emergency response efficiency.
+🚑 🏥 🚨 🚑
 
-&#x20;  🚑  🏥  🚨  🚑&#x20;
+**A Smarter Approach to Emergency Medical Transportation**
+
+*Every second matters. Every connection counts.*
+
+![Status](https://img.shields.io/badge/Status-In%20Development-e63946?style=flat-square)
+![Domain](https://img.shields.io/badge/Domain-Healthcare-f08080?style=flat-square)
 
 ---
 
 ## 🚑 About the Project
 
-Smart Ambulance is a technology-driven emergency response platform designed to improve ambulance accessibility, real-time tracking, and emergency coordination, particularly in rural and underserved areas.
+Smart Ambulance is a real-time emergency response platform that helps users locate nearby ambulances, track their live locations, and access navigation through interactive maps.
 
-By combining geolocation, intelligent mapping, and data-driven technologies, the platform aims to connect patients, ambulance services, and healthcare facilities through a centralized emergency response system.
+The project focuses on making emergency medical transportation more accessible, particularly in rural and underserved areas, by connecting patients, ambulance drivers, dispatch teams, and hospitals through one platform.
+
+It combines GPS tracking, mapping services, intelligent ambulance allocation, and predictive analytics to improve emergency coordination.
 
 ## 🏥 Key Features
 
-- 🚑 **Live Ambulance Tracking** — Monitor ambulance locations through interactive maps.
-- 📍 **Location-Based Discovery** — Identify nearby ambulances using geographical coordinates.
-- 🚨 **Smart Allocation** — Support ambulance selection based on proximity and availability.
-- 🗺️ **Route Navigation** — Navigation support through Google Maps and Apple Maps.
-- 🏥 **Hospital Coordination** — Support connectivity between ambulances and healthcare facilities.
-- 📊 **Predictive Insights** — Explore data-driven approaches to emergency resource planning.
+- 🚑 **Live Ambulance Tracking:** Monitor ambulance locations and movement through interactive maps with live GPS updates.
+- 📍 **Location-Based Discovery:** Find nearby ambulances using geographical coordinates.
+- 🚨 **Smart Ambulance Allocation:** Identify suitable ambulances based on emergency severity, distance, availability, and medical equipment.
+- 🗺️ **Interactive Maps & Navigation:** Support OpenStreetMap, Mapbox, and Google Maps for location search and route planning.
+- 🏥 **Hospital Coordination:** Recommend hospitals based on arrival time, emergency room availability, ICU capacity, and medical facilities.
+- 📊 **Predictive Insights:** Use machine learning to forecast emergency call demand and improve resource planning.
 
-## 🩺 Technology Stack
+## 🩺 Key Architecture & Technical Features
 
-- Artificial Intelligence & Machine Learning
-- GPS and Geolocation Services
-- Mapping and Navigation APIs
-- Frontend Development
-- Backend and Database Technologies
+### 1. Mapping, Geocoding & Routing
 
-## 🏥  Project Vision
+The application supports three mapping providers:
 
-To make emergency medical transportation more accessible, connected, and efficient by leveraging technology to bridge the gap between emergencies and timely medical assistance.
+**OpenStreetMap + OSRM (Default)**
+- Global road network data.
+- Nominatim for forward and reverse geocoding.
+- OSRM for route planning and alternative routes.
+- No paid API key required.
 
-## 🚑 Future Scope
+**Mapbox (Optional)**
+- Custom map styles: Streets, Satellite, Navigation Day/Night, and Dark.
+- Mapbox Geocoding v5.
+- Traffic-aware driving directions.
+
+**Google Maps (Optional)**
+- Interactive Google Maps interface.
+- Global geocoding.
+- Traffic-adjusted directions using `duration_in_traffic`.
+
+The active provider can be changed from the `/settings` page. Automatic fallback handling is also included if a provider is unavailable or its API key is missing.
+
+### 2. Ambulance Allocation
+
+The system evaluates available ambulances using:
+
+- Driving distance and estimated travel time.
+- Emergency severity: Critical, High, Medium, and Low.
+- Medical equipment such as ventilators, defibrillators, cardiac monitors, and oxygen.
+- Vehicle capabilities: ALS, BLS, and PTS.
+- Ambulance availability and operational readiness.
+
+It also prevents double assignments and provides transparent allocation scores.
+
+### 3. GPS Navigation & Public Tracking
+
+**Driver Interface (`/driver`)**
+
+- Mobile-friendly driver dashboard.
+- Live GPS tracking using `navigator.geolocation`.
+- Demo mode with simulated road-based movement.
+- Voice-based turn-by-turn navigation using the Web Speech API.
+
+**Automatic Arrival Detection**
+
+A 100-metre geofence detects when an ambulance reaches its destination and automatically updates its status to `ARRIVED_SCENE` or `ARRIVED_HOSPITAL`.
+
+Real-time updates are communicated through WebSockets.
+
+**Public Tracking (`/track/:token`)**
+
+Callers can receive a shareable tracking link through SMS or WhatsApp and follow ambulance movement without logging in.
+
+### 4. Hospital Triage & Demand Forecasting
+
+The system recommends hospitals by considering:
+
+- Estimated arrival time.
+- Emergency room availability.
+- ICU capacity.
+- Trauma centre facilities.
+- Cardiac care and burn treatment facilities.
+
+A machine learning pipeline using Scikit-learn's `RandomForestRegressor` also forecasts emergency call demand over the next 24 hours.
+
+## 🛠️ Technology Stack
+
+| Area | Technologies |
+|---|---|
+| Backend | Python, FastAPI |
+| Frontend | React, JavaScript |
+| Database | PostgreSQL, PostGIS |
+| Maps | OpenStreetMap, OSRM, Mapbox, Google Maps |
+| Geocoding | Nominatim, Mapbox, Google Maps |
+| Real-Time Updates | WebSockets |
+| Navigation | GPS, Web Speech API |
+| Machine Learning | Scikit-learn, RandomForestRegressor |
+| Deployment | Docker, Docker Compose, Nginx |
+
+## 💻 Running the Project Locally
+
+### Prerequisites
+
+- Python 3.10 or later (tested with Python 3.14).
+- Node.js 18 or later.
+- npm.
+
+### 1. Backend Setup
+
+```bash
+cd backend
+
+python3 -m venv venv
+source venv/bin/activate
+
+pip install -r requirements.txt
+
+cp .env.example .env
+
+# Seed the database
+PYTHONPATH=. python app/database/seed_data.py
+
+# Start the backend server
+PYTHONPATH=. uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
+```
+
+Backend API documentation: `http://localhost:8000/docs`
+
+### 2. Frontend Setup
+
+Open another terminal:
+
+```bash
+cd frontend
+
+npm install
+
+npm run dev -- --host 127.0.0.1 --port 3000
+```
+
+Open the application at `http://localhost:3000`.
+
+## 🐳 Docker Deployment
+
+The application supports Docker deployment with PostgreSQL/PostGIS, FastAPI, and an Nginx-served React frontend.
+
+```bash
+docker compose up --build -d
+```
+
+Optional mapping configuration can be added to your `.env` file:
+
+```env
+MAP_PROVIDER=
+MAPBOX_ACCESS_TOKEN=
+GOOGLE_MAPS_API_KEY=
+```
+
+Once running, access the services:
+
+| Service | URL |
+|---|---|
+| Application | `http://localhost:3000` |
+| Backend API | `http://localhost:8000/docs` |
+| Health Check | `http://localhost:8000/health` |
+
+## 🔐 Demo Login Credentials
+
+| Role | Name | Email | Password |
+|---|---|---|---|
+| User | Amitabh Kulkarni | `user@reads.org` | `user123` |
+| Driver | Vikram Singh | `driver1@reads.org` | `driver123` |
+
+These accounts are intended for local testing only.
+
+## 🧪 Automated Testing
+
+The backend test suite covers ambulance allocation, hospital triage, GPS telemetry, geofencing, public tracking, and mapping providers.
+
+Run the tests using:
+
+```bash
+PYTHONPATH=backend backend/venv/bin/pytest backend/tests/ -v
+```
+
+## 🌷 Future Scope
 
 - AI-based emergency prioritization.
-- Predictive ambulance demand analysis.
-- Hospital network integration.
-- Intelligent route optimization.
-- Scalable emergency response infrastructure.
+- Improved ambulance demand prediction.
+- Expanded hospital network integration.
+- More efficient route optimization.
+- Wider deployment across rural and urban regions.
 
 ## 📌 Project Status
 
@@ -51,100 +213,6 @@ Currently under development.
 
 B.Tech | Artificial Intelligence & Data Science
 
-🚑  Every second matters. Every connection counts. 🚑
+🚑 🏥 
 
----
-
-## Key Architecture & Features
-
-### 1. Multi-Provider Map, Geocoding & Routing Engine
-- **OpenStreetMap + OSRM (Default, Zero API Key Required)**: Real global road network data, Nominatim forward/reverse geocoding, and OSRM route geometry with alternative routes.
-- **Mapbox Platform (Optional)**: High-DPI custom styles (`Streets`, `Satellite`, `Navigation Day/Night`, `Dark`), Mapbox Geocoding v5, and live traffic-aware `driving-traffic` directions.
-- **Google Maps Platform (Optional)**: Interactive Google Maps JS renderer, global Geocoding API, and live traffic-adjusted Directions (`duration_in_traffic`).
-- **Standardized Provider Interface & Automatic Fallback**: Admin UI (`/settings`) switches the active backend & frontend provider live and automatically falls back if a provider key is missing or unreachable.
-
-### 2. Intelligent Ambulance Allocation Engine
-- Evaluates available fleet units using driving travel time, clinical severity (Critical / High / Medium / Low), vehicle life-support capabilities (ALS / BLS / PTS, Ventilator, Defibrillator, Cardiac Monitor, Oxygen), and operational readiness.
-- Prevents double assignment via strict status locking and produces transparent scoring breakdowns.
-
-### 3. Real-Time GPS Navigation, Geofencing & Public Tracking
-- **Smartphone GPS & Demo Mode**: Mobile-friendly Driver Responder UI (`/driver`) streaming live `navigator.geolocation` coordinates or road-interpolated demo steps.
-- **Voice Turn-by-Turn Guidance**: Web Speech API audio prompts and synthesizer chimes on upcoming turns.
-- **100m Geofencing Auto-Arrival**: Automatically updates status to `ARRIVED_SCENE` / `ARRIVED_HOSPITAL` and broadcasts real-time WebSocket alerts.
-- **SMS / WhatsApp Public Tracking Link**: One-click shareable `/track/:token` page for callers without requiring login.
-
-### 4. Hospital Triage & AI Demand Forecasting
-- Recommends receiving hospitals by ETA, ER availability, ICU capacity, trauma center, cardiac care, and burn unit facilities.
-- Scikit-Learn `RandomForestRegressor` pipeline forecasting 24-hour emergency call demand.
-
----
-
-## Local Development (macOS / Linux)
-
-### Prerequisites
-- Python 3.10+ (Tested on Python 3.14)
-- Node.js 18+ and npm
-
-### 1. Backend Setup & Seeding
-
-```bash
-cd backend
-python3 -m venv venv
-source venv/bin/activate
-pip install -r requirements.txt
-
-# Copy and optionally customize environment variables
-cp .env.example .env
-
-# Seed database (Indian dispatch team, hospitals, ambulances, emergencies)
-PYTHONPATH=. python app/database/seed_data.py
-
-# Start FastAPI server
-PYTHONPATH=. uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
-```
-
-Interactive OpenAPI docs: `http://localhost:8000/docs`
-
-### 2. Frontend Setup
-
-```bash
-cd frontend
-npm install
-npm run dev -- --host 127.0.0.1 --port 3000
-```
-
-Open `http://localhost:3000`
-
----
-
-## Docker Production Deployment
-
-Build and launch PostgreSQL/PostGIS, FastAPI backend, and Nginx-served React frontend:
-
-```bash
-# Optional: pass MAP_PROVIDER, MAPBOX_ACCESS_TOKEN, GOOGLE_MAPS_API_KEY in .env
-docker compose up --build -d
-```
-
-- Application UI: `http://localhost:3000`
-- Backend API & Docs: `http://localhost:8000/docs`
-- Health Check: `http://localhost:8000/health`
-
----
-
-## ## Demo Login Credentials
-
-| Role | Name | Email | Password |
-|---|---|---|---|
-| User | Amitabh Kulkarni | `user@reads.org` | `user123` |
-| Driver | Vikram Singh | `driver1@reads.org` | `driver123` |
-
----
-
-## Automated Testing
-
-Run the full backend test suite (core dispatch, hospital triage, GPS telemetry, geofencing, public tracking, and multi-provider maps):
-
-```bash
-PYTHONPATH=backend backend/venv/bin/pytest backend/tests/ -v
-```
+*Every second matters. Every connection counts.*
