@@ -1,6 +1,57 @@
-# Rural Emergency Ambulance Dispatch System (READS)
+# Smart Ambulance
 
-A production-oriented emergency response and ambulance dispatch platform designed to reduce ambulance arrival times across Indian rural, semi-urban, and urban regions through multi-provider geospatial intelligence, automated vehicle capability triage, real-time GPS navigation, geofencing, and predictive analytics.
+Smart Ambulance is a real time emergency response platform that helps users locate nearby ambulances, track their live locations, and access navigation through interactive maps. Using geolocation and mapping technologies, it aims to improve ambulance accessibility, coordination, and emergency response efficiency.
+
+&#x20;  🚑  🏥  🚨  🚑&#x20;
+
+---
+
+## 🚑 About the Project
+
+Smart Ambulance is a technology-driven emergency response platform designed to improve ambulance accessibility, real-time tracking, and emergency coordination, particularly in rural and underserved areas.
+
+By combining geolocation, intelligent mapping, and data-driven technologies, the platform aims to connect patients, ambulance services, and healthcare facilities through a centralized emergency response system.
+
+## 🏥 Key Features
+
+- 🚑 **Live Ambulance Tracking** — Monitor ambulance locations through interactive maps.
+- 📍 **Location-Based Discovery** — Identify nearby ambulances using geographical coordinates.
+- 🚨 **Smart Allocation** — Support ambulance selection based on proximity and availability.
+- 🗺️ **Route Navigation** — Navigation support through Google Maps and Apple Maps.
+- 🏥 **Hospital Coordination** — Support connectivity between ambulances and healthcare facilities.
+- 📊 **Predictive Insights** — Explore data-driven approaches to emergency resource planning.
+
+## 🩺 Technology Stack
+
+- Artificial Intelligence & Machine Learning
+- GPS and Geolocation Services
+- Mapping and Navigation APIs
+- Frontend Development
+- Backend and Database Technologies
+
+## 🏥  Project Vision
+
+To make emergency medical transportation more accessible, connected, and efficient by leveraging technology to bridge the gap between emergencies and timely medical assistance.
+
+## 🚑 Future Scope
+
+- AI-based emergency prioritization.
+- Predictive ambulance demand analysis.
+- Hospital network integration.
+- Intelligent route optimization.
+- Scalable emergency response infrastructure.
+
+## 📌 Project Status
+
+Currently under development.
+
+## About the Author
+
+**Shivangi Bamola**
+
+B.Tech | Artificial Intelligence & Data Science
+
+🚑  Every second matters. Every connection counts. 🚑
 
 ---
 
@@ -81,14 +132,12 @@ docker compose up --build -d
 
 ---
 
-## Demo User Credentials
+## ## Demo Login Credentials
 
 | Role | Name | Email | Password |
 |---|---|---|---|
-| **Administrator** | Rajesh Sharma | `admin@reads.org` | `admin123` |
-| **Dispatcher** | Priya Nair | `dispatcher@reads.org` | `dispatch123` |
-| **Ambulance Driver** | Vikram Singh | `driver1@reads.org` | `driver123` |
-| **Hospital Operator** | Dr. Kavita Rao | `hospital@reads.org` | `hosp123` |
+| User | Amitabh Kulkarni | `user@reads.org` | `user123` |
+| Driver | Vikram Singh | `driver1@reads.org` | `driver123` |
 
 ---
 
