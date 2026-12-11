@@ -1,17 +1,6 @@
 # Smart-Ambulance-Dispatch-System
 Smart Ambulance is a real time emergency response platform that helps users locate nearby ambulances, track their live locations, and access navigation through interactive maps. Using geolocation and mapping technologies, it aims to improve ambulance accessibility, coordination, and emergency response efficiency.
-# Smart Ambulance
 
-\<p align="center">
-&#x20; 🚑  🏥  🚨  🚑
-\</p>
-
-\<p align="center">
-&#x20; \<b>Real-Time Emergency Response & Tracking System\</b>
-&#x20; \<br/>
-&#x20; \<i>Making emergency transportation smarter, faster and more accessible.\</i>
-\</p>
----
 
 ## 🚑 About the Project
 
