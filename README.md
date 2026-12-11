@@ -11,12 +11,6 @@ Smart Ambulance is a real time emergency response platform that helps users loca
 &#x20; \<br/>
 &#x20; \<i>Making emergency transportation smarter, faster and more accessible.\</i>
 \</p>
-
-\<p align="center">
-&#x20; ![Status]\([https://img.shields.io/badge/STATUS-IN%20DEVELOPMENT-e63946?style=flat-square](https://img.shields.io/badge/STATUS-IN%20DEVELOPMENT-e63946?style=flat-square))
-&#x20; ![Category]\([https://img.shields.io/badge/DOMAIN-HEALTHCARE-f08080?style=flat-square](https://img.shields.io/badge/DOMAIN-HEALTHCARE-f08080?style=flat-square))
-\</p>
-
 ---
 
 ## 🚑 About the Project
