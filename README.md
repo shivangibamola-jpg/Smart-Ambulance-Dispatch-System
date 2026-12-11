@@ -4,9 +4,9 @@ Smart Ambulance is a real time emergency response platform that helps users loca
 
 ## 🚑 About the Project
 
-Smart Ambulance is a technology-driven emergency response platform designed to improve ambulance accessibility, real-time tracking, and emergency coordination, particularly in rural and underserved areas.
+Smart Ambulance is a technology driven emergency response platform designed to improve ambulance accessibility, real time tracking, and emergency coordination, particularly in rural and underserved areas.
 
-By combining geolocation, intelligent mapping, and data-driven technologies, the platform aims to connect patients, ambulance services, and healthcare facilities through a centralized emergency response system.
+By combining geolocation, intelligent mapping, and data driven technologies, the platform aims to connect patients, ambulance services, and healthcare facilities through a centralized emergency response system.
 
 ## 🏥 Key Features
 
@@ -15,7 +15,7 @@ By combining geolocation, intelligent mapping, and data-driven technologies, the
 - 🚨 **Smart Allocation** — Support ambulance selection based on proximity and availability.
 - 🗺️ **Route Navigation** — Navigation support through Google Maps and Apple Maps.
 - 🏥 **Hospital Coordination** — Support connectivity between ambulances and healthcare facilities.
-- 📊 **Predictive Insights** — Explore data-driven approaches to emergency resource planning.
+- 📊 **Predictive Insights** — Explore data driven approaches to emergency resource planning.
 
 ## 🩺 Technology Stack
 
@@ -49,6 +49,5 @@ B.Tech | Artificial Intelligence & Data Science
 
 ---
 
-\<p align="center">
-&#x20; 🚑 \<i>Every second matters. Every connection counts.\</i> 🚑
-\</p>
+ 🚑 Every second matters. Every connection counts. 🚑
+
