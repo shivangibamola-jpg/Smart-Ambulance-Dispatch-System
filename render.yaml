@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: ambulance-dispatch-backend
+    runtime: python
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.0
+      - key: DATABASE_URL
+        value: sqlite:///./reads.db
+      - key: SECRET_KEY
+        generateValue: true
+      - key: ALGORITHM
+        value: HS256
+      - key: ACCESS_TOKEN_EXPIRE_MINUTES
+        value: "1440"
+      - key: MAP_PROVIDER
+        value: osm_osrm
+      - key: OSRM_URL
+        value: https://router.project-osrm.org
+      - key: FRONTEND_BASE_URL
+        value: http://localhost:3000
