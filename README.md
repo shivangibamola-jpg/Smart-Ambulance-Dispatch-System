@@ -260,7 +260,52 @@ Smart-Ambulance-Dispatch-System/
 │   │   ├── layouts/
 │   │   │   └── AppLayout.tsx
 │   │   │
-│   │   ├──
+│   │   ├── maps/
+│   │   │   ├── GoogleMapRenderer.tsx
+│   │   │   └── LiveMap.tsx
+│   │   │
+│   │   ├── pages/
+│   │   │   ├── AnalyticsPage.tsx
+│   │   │   ├── DashboardPage.tsx
+│   │   │   ├── DriverPage.tsx
+│   │   │   ├── EmergenciesPage.tsx
+│   │   │   ├── FleetPage.tsx
+│   │   │   ├── HospitalsPage.tsx
+│   │   │   ├── LoginPage.tsx
+│   │   │   ├── NewEmergencyPage.tsx
+│   │   │   ├── PublicTrackingPage.tsx
+│   │   │   ├── SettingsPage.tsx
+│   │   │   ├── TrackingPage.tsx
+│   │   │   └── UserRiderPage.tsx
+│   │   │
+│   │   ├── services/
+│   │   │   ├── api.ts
+│   │   │   └── ws.ts
+│   │   │
+│   │   ├── types/
+│   │   │   └── index.ts
+│   │   │
+│   │   ├── App.tsx
+│   │   ├── index.css
+│   │   └── main.tsx
+│   │
+│   ├── Dockerfile
+│   ├── index.html
+│   ├── nginx.conf
+│   ├── package.json
+│   ├── postcss.config.js
+│   ├── tailwind.config.js
+│   ├── tsconfig.json
+│   └── vite.config.ts
+│
+├── .gitignore
+├── docker-compose.yml
+└── README.md
+```
+
+
+
+
 
 ## 🔐 Demo Login Credentials
 
