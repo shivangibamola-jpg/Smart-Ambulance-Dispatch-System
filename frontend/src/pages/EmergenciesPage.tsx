@@ -2,13 +2,15 @@ import React, { useState, useEffect } from 'react';
 import api from '../services/api';
 import { EmergencyRequest, DispatchRecommendationResponse } from '../types';
 import { DispatchModal } from '../components/DispatchModal';
-import { AlertCircle, Clock, CheckCircle2, XCircle, Search, Filter } from 'lucide-react';
+import { ShareTrackingModal } from '../components/ShareTrackingModal';
+import { AlertCircle, Clock, CheckCircle2, XCircle, Search, Filter, Share2 } from 'lucide-react';
 
 export const EmergenciesPage: React.FC = () => {
   const [emergencies, setEmergencies] = useState<EmergencyRequest[]>([]);
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedRecommendation, setSelectedRecommendation] = useState<DispatchRecommendationResponse | null>(null);
+  const [sharingEmergency, setSharingEmergency] = useState<EmergencyRequest | null>(null);
 
   const fetchEmergencies = async () => {
     try {
@@ -159,11 +161,20 @@ export const EmergenciesPage: React.FC = () => {
                       </span>
                     </td>
 
-                    <td className="py-3.5 px-4 text-right space-x-2">
+                    <td className="py-3.5 px-4 text-right space-x-1.5 whitespace-nowrap">
+                      <button
+                        onClick={() => setSharingEmergency(emg)}
+                        title="Share live tracking link with caller via SMS / WhatsApp"
+                        className="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-300 font-semibold px-2 py-1 rounded text-xs transition inline-flex items-center space-x-1"
+                      >
+                        <Share2 className="w-3 h-3" />
+                        <span>Share Link</span>
+                      </button>
+
                       {emg.status === 'PENDING' && (
                         <button
                           onClick={() => handleOpenDispatch(emg)}
-                          className="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-2.5 py-1 rounded text-xs transition"
+                          className="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-2.5 py-1 rounded text-xs transition inline-flex items-center"
                         >
                           Dispatch
                         </button>
@@ -171,7 +182,7 @@ export const EmergenciesPage: React.FC = () => {
                       {emg.status !== 'RESOLVED' && emg.status !== 'CANCELLED' && (
                         <button
                           onClick={() => handleCancelEmergency(emg.id)}
-                          className="text-rose-600 hover:text-rose-800 font-medium text-xs px-2 py-1 rounded hover:bg-rose-50 transition"
+                          className="text-rose-600 hover:text-rose-800 font-medium text-xs px-2 py-1 rounded hover:bg-rose-50 transition inline-flex items-center"
                         >
                           Cancel
                         </button>
@@ -190,6 +201,13 @@ export const EmergenciesPage: React.FC = () => {
           recommendationData={selectedRecommendation}
           onClose={() => setSelectedRecommendation(null)}
           onAssignedSuccess={fetchEmergencies}
+        />
+      )}
+
+      {sharingEmergency && (
+        <ShareTrackingModal
+          emergency={sharingEmergency}
+          onClose={() => setSharingEmergency(null)}
         />
       )}
     </div>

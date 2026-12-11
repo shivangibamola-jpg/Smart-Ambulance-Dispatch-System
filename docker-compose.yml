@@ -1,38 +1,50 @@
-version: '3.8'
-
 services:
   db:
     image: postgis/postgis:16-3.4
     container_name: reads_postgis
+    restart: unless-stopped
     environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: password
-      POSTGRES_DB: reads_db
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-reads_postgres_secret}
+      POSTGRES_DB: ${POSTGRES_DB:-reads_db}
     ports:
       - "5432:5432"
     volumes:
       - postgis_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d reads_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
 
   backend:
     build:
       context: ./backend
       dockerfile: Dockerfile
     container_name: reads_backend
+    restart: unless-stopped
     ports:
       - "8000:8000"
     environment:
-      DATABASE_URL: postgresql://postgres:password@db:5432/reads_db
-      SECRET_KEY: super-secret-production-key-emergency-reads
+      DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-reads_postgres_secret}@db:5432/${POSTGRES_DB:-reads_db}
+      SECRET_KEY: ${SECRET_KEY:-change-me-in-production-reads-secret-key}
+      MAP_PROVIDER: ${MAP_PROVIDER:-osm_osrm}
+      OSRM_URL: ${OSRM_URL:-https://router.project-osrm.org}
+      GOOGLE_MAPS_API_KEY: ${GOOGLE_MAPS_API_KEY:-}
+      MAPBOX_ACCESS_TOKEN: ${MAPBOX_ACCESS_TOKEN:-}
+      FRONTEND_BASE_URL: ${FRONTEND_BASE_URL:-http://localhost:3000}
     depends_on:
-      - db
+      db:
+        condition: service_healthy
 
   frontend:
     build:
       context: ./frontend
       dockerfile: Dockerfile
     container_name: reads_frontend
+    restart: unless-stopped
     ports:
-      - "3000:3000"
+      - "3000:80"
     depends_on:
       - backend
 

@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import api from '../services/api';
 import {
   LayoutDashboard,
   PlusCircle,
@@ -13,7 +14,10 @@ import {
   LogOut,
   Radio,
   Menu,
-  X
+  X,
+  Settings,
+  Volume2,
+  VolumeX
 } from 'lucide-react';
 
 interface LayoutProps {
@@ -25,17 +29,42 @@ export const AppLayout: React.FC<LayoutProps> = ({ children }) => {
   const location = useLocation();
   const navigate = useNavigate();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [activeMapProvider, setActiveMapProvider] = useState<string>('osm_osrm');
+  const [voiceEnabled, setVoiceEnabled] = useState<boolean>(true);
+
+  useEffect(() => {
+    api.get('/config/maps')
+      .then(res => setActiveMapProvider(res.data?.map_provider || 'osm_osrm'))
+      .catch(() => {});
+  }, [location.pathname]);
 
   const navItems = [
-    { name: 'Command Center', path: '/', icon: LayoutDashboard, roles: ['ADMIN', 'DISPATCHER'] },
-    { name: 'New Emergency', path: '/new-emergency', icon: PlusCircle, roles: ['ADMIN', 'DISPATCHER'] },
-    { name: 'Emergency Queue', path: '/emergencies', icon: ClipboardList, roles: ['ADMIN', 'DISPATCHER'] },
-    { name: 'Live Tracking Map', path: '/tracking', icon: MapPin, roles: ['ADMIN', 'DISPATCHER', 'DRIVER', 'HOSPITAL_OPERATOR'] },
-    { name: 'Fleet Management', path: '/fleet', icon: Truck, roles: ['ADMIN', 'DISPATCHER'] },
-    { name: 'Hospitals & Triage', path: '/hospitals', icon: Building2, roles: ['ADMIN', 'DISPATCHER', 'HOSPITAL_OPERATOR'] },
-    { name: 'AI Demand & Analytics', path: '/analytics', icon: LineChart, roles: ['ADMIN', 'DISPATCHER'] },
-    { name: 'Driver Responder UI', path: '/driver', icon: UserCheck, roles: ['ADMIN', 'DRIVER', 'DISPATCHER'] },
+    { name: 'Command Center', path: '/', icon: LayoutDashboard, roles: ['USER'] },
+    { name: 'New Emergency', path: '/new-emergency', icon: PlusCircle, roles: ['USER'] },
+    { name: 'Book Ambulance', path: '/book', icon: Radio, roles: ['USER'] },
+    { name: 'Fleet Management', path: '/fleet', icon: Truck, roles: ['USER', 'DRIVER'] },
+    { name: 'Live Tracking Map', path: '/tracking', icon: MapPin, roles: ['USER', 'DRIVER'] },
+    { name: 'Hospitals & Triage', path: '/hospitals', icon: Building2, roles: ['USER', 'DRIVER'] },
+    { name: 'Driver', path: '/driver', icon: UserCheck, roles: ['DRIVER'] },
   ];
+
+  const activeRole = user?.role === 'DRIVER' ? 'DRIVER' : 'USER';
+
+  useEffect(() => {
+    if (!voiceEnabled || typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    const matched = navItems.find(item => item.path === location.pathname);
+    const pageLabel = matched
+      ? matched.name
+      : location.pathname === '/settings'
+        ? 'Map Settings'
+        : 'READS Dispatch';
+    const announcement = `${pageLabel}`;
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(announcement);
+    utterance.rate = 1.0;
+    utterance.pitch = 1.0;
+    window.speechSynthesis.speak(utterance);
+  }, [location.pathname, activeRole, voiceEnabled]);
 
   const handleRoleChange = async (e: React.ChangeEvent<HTMLSelectElement>) => {
     await switchDemoRole(e.target.value);
@@ -69,53 +98,53 @@ export const AppLayout: React.FC<LayoutProps> = ({ children }) => {
             <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping"></span>
             <span className="text-emerald-400 font-medium">DISPATCH SYSTEM LIVE</span>
           </div>
-          <span className="text-[10px] bg-slate-700/80 px-2 py-0.5 rounded text-slate-300 font-mono">v1.0.0</span>
         </div>
 
-        {/* Navigation Links */}
+        {/* Navigation Links (only User or Driver) */}
         <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            const isActive = location.pathname === item.path;
-            return (
-              <Link
-                key={item.path}
-                to={item.path}
-                className={`flex items-center px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
-                  isActive
-                    ? 'bg-emergency-red text-white shadow-sm'
-                    : 'text-slate-300 hover:bg-navy-800 hover:text-white'
-                }`}
-              >
-                <Icon className={`w-4 h-4 mr-3 ${isActive ? 'text-white' : 'text-slate-400'}`} />
-                {item.name}
-              </Link>
-            );
-          })}
+          {navItems
+            .filter((item) => item.roles.includes(activeRole))
+            .map((item) => {
+              const Icon = item.icon;
+              const isActive = location.pathname === item.path;
+              return (
+                <Link
+                  key={item.path}
+                  to={item.path}
+                  className={`flex items-center px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
+                    isActive
+                      ? 'bg-emergency-red text-white shadow-sm'
+                      : 'text-slate-300 hover:bg-navy-800 hover:text-white'
+                  }`}
+                >
+                  <Icon className={`w-4 h-4 mr-3 ${isActive ? 'text-white' : 'text-slate-400'}`} />
+                  {item.name}
+                </Link>
+              );
+            })}
         </nav>
 
-        {/* Role Switcher & User Profile */}
+        {/* 2-Role Switcher: User vs Driver */}
         <div className="p-3 bg-navy-800/80 border-t border-navy-800">
           <div className="mb-2">
             <label className="text-[11px] font-semibold text-slate-400 block mb-1 uppercase tracking-wider">
-              Quick Role Switch (Demo)
+              App Mode
             </label>
             <select
-              value={user?.role || 'DISPATCHER'}
+              value={activeRole}
               onChange={handleRoleChange}
               className="w-full text-xs bg-navy-900 border border-slate-700 rounded px-2.5 py-1.5 text-white font-medium focus:outline-none focus:ring-1 focus:ring-emergency-teal"
             >
-              <option value="ADMIN">Administrator (Marcus Vance)</option>
-              <option value="DISPATCHER">Dispatcher (Sarah Jenkins)</option>
-              <option value="DRIVER">Ambulance Driver (David Miller)</option>
-              <option value="HOSPITAL_OPERATOR">Hospital Triage (Dr. Bell)</option>
+              <option value="USER">User (Amitabh Kulkarni)</option>
+              <option value="DRIVER">Driver (Vikram Singh)</option>
             </select>
           </div>
-
           <div className="pt-2 border-t border-navy-700/50 flex items-center justify-between">
             <div className="truncate">
-              <p className="text-xs font-semibold text-white truncate">{user?.full_name || 'Active Operator'}</p>
-              <p className="text-[10px] text-emergency-teal font-mono">{user?.role || 'DISPATCHER'}</p>
+              <p className="text-xs font-semibold text-white truncate">
+                {activeRole === 'DRIVER' ? 'Vikram Singh' : 'Amitabh Kulkarni'}
+              </p>
+              <p className="text-[10px] text-emergency-teal font-mono">{activeRole}</p>
             </div>
             <button
               onClick={logout}
@@ -150,11 +179,25 @@ export const AppLayout: React.FC<LayoutProps> = ({ children }) => {
           </div>
 
           <div className="flex items-center space-x-4">
-            <div className="flex items-center space-x-2 text-xs">
+            <button
+              onClick={() => setVoiceEnabled(v => !v)}
+              title={voiceEnabled ? 'Mute Voice Assistant' : 'Enable Voice Assistant'}
+              className={`flex items-center space-x-1.5 text-xs px-2.5 py-1 rounded-lg border transition ${
+                voiceEnabled
+                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
+                  : 'bg-slate-100 text-slate-500 border-slate-200 hover:bg-slate-200'
+              }`}
+            >
+              {voiceEnabled ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
+              <span className="hidden sm:inline font-medium">{voiceEnabled ? 'Voice On' : 'Voice Off'}</span>
+            </button>
+            <Link to="/settings" className="flex items-center space-x-2 text-xs hover:bg-slate-100 px-2 py-1 rounded-lg transition">
               <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
-              <span className="text-slate-600 hidden sm:inline">OSRM Routing Service:</span>
-              <span className="text-emerald-700 font-semibold">Active</span>
-            </div>
+              <span className="text-slate-600 hidden sm:inline">Map Provider:</span>
+              <span className="text-emerald-700 font-semibold">
+                {activeMapProvider === 'google' ? 'Google Maps' : activeMapProvider === 'mapbox' ? 'Mapbox' : 'OSM + OSRM'}
+              </span>
+            </Link>
             <div className="text-xs bg-slate-100 px-3 py-1 rounded text-slate-700 font-mono">
               {new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
             </div>

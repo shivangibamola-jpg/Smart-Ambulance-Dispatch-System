@@ -1,12 +1,14 @@
 from datetime import datetime, timedelta
-import random
+import secrets
 from app.database.session import SessionLocal, Base, engine
 from app.core.security import get_password_hash
 from app.models.all_models import (
     User, UserRole, Hospital, Ambulance, AmbulanceDriver,
     EmergencyRequest, DispatchAssignment, EmergencyHistory,
-    EmergencySeverity, EmergencyStatus, AmbulanceStatus, AmbulanceType
+    EmergencySeverity, EmergencyStatus, AmbulanceStatus, AmbulanceType,
+    MapSettings
 )
+
 
 def seed_database():
     Base.metadata.drop_all(bind=engine)
@@ -14,52 +16,52 @@ def seed_database():
     db = SessionLocal()
 
     try:
-        print("🌱 Seeding Users...")
+        print("Seeding Users...")
         # 1. Admin
         admin_user = User(
             email="admin@reads.org",
             hashed_password=get_password_hash("admin123"),
-            full_name="Chief Dispatch Officer Marcus Vance",
+            full_name="Rajesh Sharma (Chief Dispatch Officer)",
             role=UserRole.ADMIN,
-            phone_number="+1-800-555-0199"
+            phone_number="+91-11-2345-0199"
         )
         # 2. Dispatcher
         dispatcher_user = User(
             email="dispatcher@reads.org",
             hashed_password=get_password_hash("dispatch123"),
-            full_name="Sarah Jenkins (Dispatcher)",
+            full_name="Priya Nair (Senior Dispatcher)",
             role=UserRole.DISPATCHER,
-            phone_number="+1-800-555-0144"
+            phone_number="+91-11-2345-0144"
         )
         # 3. Drivers
         driver_users = [
             User(
                 email="driver1@reads.org",
                 hashed_password=get_password_hash("driver123"),
-                full_name="David Miller (ALS Lead)",
+                full_name="Vikram Singh (ALS Lead)",
                 role=UserRole.DRIVER,
-                phone_number="+1-555-0101"
+                phone_number="+91-98110-10101"
             ),
             User(
                 email="driver2@reads.org",
                 hashed_password=get_password_hash("driver123"),
-                full_name="Elena Rostova (BLS Specialist)",
+                full_name="Sunita Deshmukh (BLS Specialist)",
                 role=UserRole.DRIVER,
-                phone_number="+1-555-0102"
+                phone_number="+91-98110-10102"
             ),
             User(
                 email="driver3@reads.org",
                 hashed_password=get_password_hash("driver123"),
-                full_name="Robert Chen (ALS Paramedic)",
+                full_name="Arjun Verma (ALS Paramedic)",
                 role=UserRole.DRIVER,
-                phone_number="+1-555-0103"
+                phone_number="+91-98110-10103"
             ),
             User(
                 email="driver4@reads.org",
                 hashed_password=get_password_hash("driver123"),
-                full_name="Tanya Scott (BLS Operator)",
+                full_name="Manoj Yadav (BLS Operator)",
                 role=UserRole.DRIVER,
-                phone_number="+1-555-0104"
+                phone_number="+91-98110-10104"
             )
         ]
 
@@ -67,24 +69,43 @@ def seed_database():
         hosp_operator = User(
             email="hospital@reads.org",
             hashed_password=get_password_hash("hosp123"),
-            full_name="Dr. Karen Bell (Triage Director)",
+            full_name="Dr. Kavita Rao (Triage Director)",
             role=UserRole.HOSPITAL_OPERATOR,
-            phone_number="+1-555-0190"
+            phone_number="+91-98110-10190"
         )
 
-        db.add_all([admin_user, dispatcher_user, *driver_users, hosp_operator])
+        # 5. App User (Uber/Ola Rider / Patient)
+        app_user = User(
+            email="user@reads.org",
+            hashed_password=get_password_hash("user123"),
+            full_name="Amitabh Kulkarni",
+            role=UserRole.USER,
+            phone_number="+91-98110-55501"
+        )
+
+        db.add_all([admin_user, dispatcher_user, *driver_users, hosp_operator, app_user])
         db.commit()
 
-        print("🏥 Seeding Hospitals...")
-        # Rural & Semi-urban regional hospitals
-        # Center reference point: Lat 28.6139, Lon 77.2090 or rural corridor e.g., 34.05 / -117.8 or 37.77 / -122.4
-        # We use a realistic cohesive rural coordinate grid (around 28.5 to 28.8, 77.1 to 77.5 for crisp visual maps)
+        # Seed default MapSettings
+        default_map_cfg = MapSettings(
+            default_provider="osm_osrm",
+            fallback_provider="osm_osrm",
+            routing_engine="auto",
+            mapbox_style="streets-v12",
+            enable_traffic=True,
+            enable_alternatives=True,
+            osrm_url="https://router.project-osrm.org",
+        )
+        db.add(default_map_cfg)
+        db.commit()
+
+        print("Seeding Hospitals...")
         hospitals_data = [
             Hospital(
-                name="Apex Rural General & Trauma Center",
+                name="Deen Dayal Rural Trauma & Emergency Centre",
                 latitude=28.5355,
                 longitude=77.3910,
-                address="Sector 128 Expressway Corridor, Rural Hub A",
+                address="Noida-Greater Noida Expressway, Sector 128, UP",
                 contact_number="+91-120-2445566",
                 total_beds=180,
                 available_beds=24,
@@ -97,10 +118,10 @@ def seed_database():
                 is_simulated=True
             ),
             Hospital(
-                name="St. Jude Memorial Community Hospital",
+                name="Shri Ram District Civil Hospital",
                 latitude=28.6280,
                 longitude=77.3649,
-                address="Highway 24 Junction, Eastern District",
+                address="NH-24 Bypass Junction, Ghaziabad East, UP",
                 contact_number="+91-120-2558899",
                 total_beds=90,
                 available_beds=12,
@@ -113,10 +134,10 @@ def seed_database():
                 is_simulated=True
             ),
             Hospital(
-                name="Green Valley Sub-District Health Center",
+                name="Gramin Swasthya Community Health Centre (CHC)",
                 latitude=28.4595,
                 longitude=77.0266,
-                address="Old Rural Trunk Rd, South Sector",
+                address="Sohna Rural Trunk Road, Gurugram South, HR",
                 contact_number="+91-124-2334411",
                 total_beds=60,
                 available_beds=8,
@@ -129,10 +150,10 @@ def seed_database():
                 is_simulated=True
             ),
             Hospital(
-                name="North Ridge Specialty Trauma & Burn Institute",
+                name="Lok Nayak Specialty Trauma & Burn Institute",
                 latitude=28.7041,
                 longitude=77.1025,
-                address="North Ring By-pass, Northern Foothills",
+                address="Outer Ring Road Bypass, Rohini Sector 14, Delhi",
                 contact_number="+91-11-2776600",
                 total_beds=250,
                 available_beds=35,
@@ -148,16 +169,16 @@ def seed_database():
         db.add_all(hospitals_data)
         db.commit()
 
-        print("🚑 Seeding Ambulance Fleet...")
+        print("Seeding Ambulance Fleet...")
         ambulances_data = [
             Ambulance(
                 vehicle_number="READS-ALS-01",
-                model="Mercedes-Benz Sprinter 4x4",
+                model="Force Traveller 4x4 ALS",
                 ambulance_type=AmbulanceType.ALS,
                 status=AmbulanceStatus.AVAILABLE,
                 current_latitude=28.5420,
                 current_longitude=77.3850,
-                base_station="Apex Station Alpha",
+                base_station="Sector 128 Emergency Base",
                 has_ventilator=True,
                 has_defibrillator=True,
                 has_oxygen=True,
@@ -167,12 +188,12 @@ def seed_database():
             ),
             Ambulance(
                 vehicle_number="READS-BLS-02",
-                model="Ford Transit 350 HD",
+                model="Tata Winger Medic BLS",
                 ambulance_type=AmbulanceType.BLS,
                 status=AmbulanceStatus.AVAILABLE,
                 current_latitude=28.6190,
                 current_longitude=77.3710,
-                base_station="East Sector Sub-station",
+                base_station="NH-24 Indirapuram Sub-station",
                 has_ventilator=False,
                 has_defibrillator=True,
                 has_oxygen=True,
@@ -187,7 +208,7 @@ def seed_database():
                 status=AmbulanceStatus.AVAILABLE,
                 current_latitude=28.4720,
                 current_longitude=77.0450,
-                base_station="South Rural Depot",
+                base_station="Sohna Tehsil Rural Depot",
                 has_ventilator=True,
                 has_defibrillator=True,
                 has_oxygen=True,
@@ -197,12 +218,12 @@ def seed_database():
             ),
             Ambulance(
                 vehicle_number="READS-BLS-04",
-                model="Tata Winger Medic",
+                model="Mahindra Supro Ambulance",
                 ambulance_type=AmbulanceType.BLS,
                 status=AmbulanceStatus.MAINTENANCE,
                 current_latitude=28.6850,
                 current_longitude=77.1210,
-                base_station="Central Maintenance Yard",
+                base_station="Rohini Maintenance Yard",
                 has_ventilator=False,
                 has_defibrillator=True,
                 has_oxygen=True,
@@ -212,12 +233,12 @@ def seed_database():
             ),
             Ambulance(
                 vehicle_number="READS-PTS-05",
-                model="Toyota HiAce Patient Transport",
+                model="Maruti Suzuki Eeco Patient Transport",
                 ambulance_type=AmbulanceType.PTS,
                 status=AmbulanceStatus.AVAILABLE,
                 current_latitude=28.5800,
                 current_longitude=77.3100,
-                base_station="Crossroads Outpost",
+                base_station="Mayur Vihar Outpost",
                 has_ventilator=False,
                 has_defibrillator=False,
                 has_oxygen=True,
@@ -234,26 +255,27 @@ def seed_database():
             driver_profile = AmbulanceDriver(
                 user_id=u.id,
                 ambulance_id=ambulances_data[idx].id if idx < len(ambulances_data) else None,
-                license_number=f"DL-RUR-2024-{1000 + idx}",
+                license_number=f"UP16-2024-{1000 + idx}",
                 shift_status="ON_DUTY",
                 rating=4.9
             )
             db.add(driver_profile)
         db.commit()
 
-        print("🚨 Seeding Active & Historical Emergency Requests...")
+        print("Seeding Active & Historical Emergency Requests...")
         # Active Emergency
         emg1 = EmergencyRequest(
             emergency_code="EMG-20261121-CRIT01",
-            patient_name="Harold Finch",
+            tracking_token=secrets.token_urlsafe(32),
+            patient_name="Suresh Verma",
             contact_number="+91-98711-22334",
             emergency_type="Cardiac Arrest",
             severity=EmergencySeverity.CRITICAL,
             status=EmergencyStatus.DISPATCHED,
             patient_latitude=28.5550,
             patient_longitude=77.3780,
-            patient_address="Farmhouse 14, Near Village Canal Road",
-            landmark="Old Red Brick Water Tower",
+            patient_address="Gram Sabha Marg, Near Hindon Canal Bridge",
+            landmark="Purana Lal Pani Ki Tanki",
             number_of_patients=1,
             medical_notes="Severe chest pain, collapse, history of angina. Immediate resuscitation equipment needed.",
             destination_hospital_id=hospitals_data[0].id,
@@ -286,6 +308,7 @@ def seed_database():
         # Another Pending Emergency
         emg2 = EmergencyRequest(
             emergency_code="EMG-20261121-HIGH02",
+            tracking_token=secrets.token_urlsafe(32),
             patient_name="Pooja Sharma",
             contact_number="+91-98100-77655",
             emergency_type="Road Traffic Accident",
@@ -293,8 +316,8 @@ def seed_database():
             status=EmergencyStatus.PENDING,
             patient_latitude=28.6010,
             patient_longitude=77.3520,
-            patient_address="Rural Highway Mile 22, Toll Plaza Outskirts",
-            landmark="Near Blue Gas Station",
+            patient_address="NH-24 Highway Km 22, Dasna Toll Outskirts",
+            landmark="Near IndianOil Petrol Pump",
             number_of_patients=2,
             medical_notes="Two-wheeler collision with tractor, multiple fractures and bleeding.",
             destination_hospital_id=hospitals_data[1].id,
@@ -306,6 +329,7 @@ def seed_database():
         hist_records = [
             EmergencyRequest(
                 emergency_code="EMG-20261121-MED03",
+                tracking_token=secrets.token_urlsafe(32),
                 patient_name="Ramesh Kumar",
                 contact_number="+91-98700-11223",
                 emergency_type="Respiratory Distress",
@@ -313,7 +337,7 @@ def seed_database():
                 status=EmergencyStatus.RESOLVED,
                 patient_latitude=28.4800,
                 patient_longitude=77.0600,
-                patient_address="Village Post Office Lane",
+                patient_address="Dak Ghar Gali, Badshahpur Village",
                 destination_hospital_id=hospitals_data[2].id,
                 created_at=datetime.utcnow() - timedelta(hours=3),
                 dispatched_at=datetime.utcnow() - timedelta(hours=2, minutes=58),
@@ -321,6 +345,7 @@ def seed_database():
             ),
             EmergencyRequest(
                 emergency_code="EMG-20261121-LOW04",
+                tracking_token=secrets.token_urlsafe(32),
                 patient_name="Anjali Devi",
                 contact_number="+91-98755-44332",
                 emergency_type="General Medical Transfer",
@@ -328,7 +353,7 @@ def seed_database():
                 status=EmergencyStatus.RESOLVED,
                 patient_latitude=28.5200,
                 patient_longitude=77.3400,
-                patient_address="Primary Health Center Quarter 4",
+                patient_address="Prathmik Swasthya Kendra Ward 4, Dadri",
                 destination_hospital_id=hospitals_data[0].id,
                 created_at=datetime.utcnow() - timedelta(hours=6),
                 dispatched_at=datetime.utcnow() - timedelta(hours=5, minutes=55),
@@ -338,10 +363,11 @@ def seed_database():
         db.add_all(hist_records)
         db.commit()
 
-        print("✅ Database seeding successfully completed!")
+        print("Database seeding successfully completed!")
 
     finally:
         db.close()
+
 
 if __name__ == "__main__":
     seed_database()

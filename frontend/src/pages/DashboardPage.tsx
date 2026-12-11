@@ -1,13 +1,16 @@
 import React, { useState, useEffect } from 'react';
 import api from '../services/api';
+import { getWebSocketUrl } from '../services/ws';
 import { LiveMap } from '../maps/LiveMap';
 import { DispatchModal } from '../components/DispatchModal';
 import { DispatcherTrackingDrawer } from '../components/DispatcherTrackingDrawer';
+import { ShareTrackingModal } from '../components/ShareTrackingModal';
 import {
   EmergencyRequest,
   Ambulance,
   Hospital,
-  DispatchRecommendationResponse
+  DispatchRecommendationResponse,
+  AlternativeRouteItem
 } from '../types';
 import {
   AlertCircle,
@@ -19,7 +22,9 @@ import {
   Flame,
   Radio,
   RefreshCw,
-  Navigation
+  Navigation,
+  Share2,
+  Bell
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
@@ -30,8 +35,11 @@ export const DashboardPage: React.FC = () => {
   const [hospitals, setHospitals] = useState<Hospital[]>([]);
   const [analytics, setAnalytics] = useState<any>(null);
   const [activeRoute, setActiveRoute] = useState<[number, number][]>([]);
+  const [alternativeRoutes, setAlternativeRoutes] = useState<AlternativeRouteItem[]>([]);
   const [selectedRecommendation, setSelectedRecommendation] = useState<DispatchRecommendationResponse | null>(null);
   const [selectedTrackingAmbulance, setSelectedTrackingAmbulance] = useState<Ambulance | null>(null);
+  const [sharingEmergency, setSharingEmergency] = useState<EmergencyRequest | null>(null);
+  const [geofenceAlert, setGeofenceAlert] = useState<{ message: string; timestamp: string } | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   const fetchData = async () => {
@@ -63,8 +71,7 @@ export const DashboardPage: React.FC = () => {
     fetchData();
 
     // Setup real-time websocket
-    const wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-    const wsUrl = `${wsProtocol}//${window.location.hostname}:8000/ws`;
+    const wsUrl = getWebSocketUrl();
     let ws: WebSocket;
 
     try {
@@ -72,7 +79,13 @@ export const DashboardPage: React.FC = () => {
       ws.onmessage = (event) => {
         try {
           const data = JSON.parse(event.data);
-          if (
+          if (data.event === 'GEOFENCE_TRIGGERED') {
+            setGeofenceAlert({
+              message: data.message,
+              timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+            });
+            fetchData();
+          } else if (
             data.event === 'NEW_EMERGENCY' ||
             data.event === 'DISPATCH_ASSIGNED' ||
             data.event === 'EMERGENCY_STATUS_UPDATED' ||
@@ -140,6 +153,7 @@ export const DashboardPage: React.FC = () => {
     try {
       const rRes = await api.get(`/ambulances/${amb.id}/route`);
       setActiveRoute(rRes.data.geometry || []);
+      setAlternativeRoutes(rRes.data.alternative_routes || []);
     } catch (e) {
       console.error(e);
     }
@@ -174,6 +188,29 @@ export const DashboardPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
+      {/* Geofence Auto-Detection Milestone Alert */}
+      {geofenceAlert && (
+        <div className="bg-emerald-600 text-white px-4 py-3 rounded-xl shadow-lg border border-emerald-400 flex items-center justify-between animate-pulse">
+          <div className="flex items-center space-x-3">
+            <div className="w-8 h-8 rounded-lg bg-emerald-500/80 flex items-center justify-center">
+              <Bell className="w-5 h-5 text-white" />
+            </div>
+            <div>
+              <p className="font-bold text-xs uppercase tracking-wider text-emerald-200">
+                Geofence Arrival Triggered ({geofenceAlert.timestamp})
+              </p>
+              <p className="text-sm font-semibold">{geofenceAlert.message}</p>
+            </div>
+          </div>
+          <button
+            onClick={() => setGeofenceAlert(null)}
+            className="text-xs bg-white/25 hover:bg-white/35 text-white px-3 py-1 rounded font-bold transition"
+          >
+            Acknowledge
+          </button>
+        </div>
+      )}
+
       {/* KPI Cards Row */}
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3.5">
         <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
@@ -262,6 +299,7 @@ export const DashboardPage: React.FC = () => {
               emergencies={emergencies.filter(e => e.status !== 'RESOLVED' && e.status !== 'CANCELLED')}
               hospitals={hospitals}
               activeRouteGeometry={activeRoute}
+              alternativeRoutes={alternativeRoutes}
               height="480px"
               onSelectEmergency={handleOpenDispatch}
               onSelectAmbulance={handleSelectAmbulance}
@@ -334,7 +372,18 @@ export const DashboardPage: React.FC = () => {
                     </div>
 
                     <div className="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between text-[11px]">
-                      <span className="font-mono text-slate-400 text-[10px]">{emg.emergency_code}</span>
+                      <div className="flex items-center space-x-1.5">
+                        <span className="font-mono text-slate-400 text-[10px]">{emg.emergency_code}</span>
+                        <button
+                          onClick={() => setSharingEmergency(emg)}
+                          title="Share live caller tracking link"
+                          className="text-[10px] bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold px-1.5 py-0.5 rounded flex items-center space-x-1"
+                        >
+                          <Share2 className="w-2.5 h-2.5" />
+                          <span>Share</span>
+                        </button>
+                      </div>
+
                       {isPending ? (
                         <button
                           onClick={() => handleOpenDispatch(emg)}
@@ -375,8 +424,17 @@ export const DashboardPage: React.FC = () => {
           onClose={() => {
             setSelectedTrackingAmbulance(null);
             setActiveRoute([]);
+            setAlternativeRoutes([]);
           }}
           onSimulateTick={handleSimulateTick}
+        />
+      )}
+
+      {/* Share Tracking Link Modal */}
+      {sharingEmergency && (
+        <ShareTrackingModal
+          emergency={sharingEmergency}
+          onClose={() => setSharingEmergency(null)}
         />
       )}
     </div>

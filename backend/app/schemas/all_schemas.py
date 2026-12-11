@@ -114,6 +114,13 @@ class RouteGeometryStep(BaseModel):
     lat: float
     lon: float
 
+class AlternativeRouteItem(BaseModel):
+    route_index: int
+    summary: str
+    distance_km: float
+    duration_mins: float
+    geometry: List[List[float]] = []
+
 class NavigationRouteResponse(BaseModel):
     ambulance_id: int
     vehicle_number: str
@@ -124,6 +131,7 @@ class NavigationRouteResponse(BaseModel):
     destination_longitude: float
     distance_remaining_km: float
     duration_remaining_mins: float
+    traffic_duration_mins: Optional[float] = None
     estimated_arrival_time: str
     current_speed_kmh: float
     current_heading_deg: float
@@ -132,8 +140,14 @@ class NavigationRouteResponse(BaseModel):
     is_stale: bool
     last_gps_update: Optional[str] = None
     traffic_adjusted: bool = False
+    provider_id: str = "osm_osrm"
+    provider_name: str = "OSRM OpenStreetMap Road Network"
     traffic_provider: str = "OSRM Standard (Traffic-Unadjusted)"
+    data_freshness: Optional[str] = None
+    fallback_used: bool = False
+    fallback_reason: Optional[str] = None
     geometry: List[List[float]] # [[lat, lon], ...]
+    alternative_routes: List[AlternativeRouteItem] = []
     instructions: List[NavigationInstruction] = []
     google_maps_deeplink: str
     apple_maps_deeplink: str
@@ -167,6 +181,8 @@ class EmergencyRequestResponse(EmergencyRequestBase):
     destination_hospital_name: Optional[str] = None
     assigned_ambulance_id: Optional[int] = None
     assigned_ambulance_vehicle: Optional[str] = None
+    tracking_token: Optional[str] = None
+    tracking_url: Optional[str] = None
     created_at: datetime
     dispatched_at: Optional[datetime] = None
     resolved_at: Optional[datetime] = None
@@ -210,3 +226,59 @@ class HospitalRecommendation(BaseModel):
     total_score: float
     recommendation_reason: str
     is_simulated: bool
+
+
+# Multi-Provider Map Settings & Geocoding Schemas
+class MapSettingsResponse(BaseModel):
+    default_provider: str
+    fallback_provider: str
+    routing_engine: str
+    mapbox_style: str
+    enable_traffic: bool
+    enable_alternatives: bool
+    osrm_url: str
+    has_google_key: bool
+    has_mapbox_token: bool
+    google_api_key_masked: Optional[str] = None
+    mapbox_token_masked: Optional[str] = None
+    updated_at: Optional[str] = None
+
+class MapSettingsUpdate(BaseModel):
+    default_provider: str = "osm_osrm"
+    fallback_provider: str = "osm_osrm"
+    routing_engine: str = "auto"
+    mapbox_style: str = "streets-v12"
+    enable_traffic: bool = True
+    enable_alternatives: bool = True
+    osrm_url: str = "https://router.project-osrm.org"
+    google_maps_api_key: Optional[str] = None
+    mapbox_access_token: Optional[str] = None
+    clear_google_key: bool = False
+    clear_mapbox_token: bool = False
+
+class MapProviderTestRequest(BaseModel):
+    provider: str
+    query: str = "AIIMS New Delhi, India"
+    start_lat: float = 28.5672
+    start_lon: float = 77.2100
+    end_lat: float = 28.6139
+    end_lon: float = 77.2090
+
+class GeocodeResultItem(BaseModel):
+    latitude: float
+    longitude: float
+    address: str
+    city: Optional[str] = None
+    state: Optional[str] = None
+    country: Optional[str] = None
+    provider_name: str
+    data_freshness: str
+
+class GeocodeSearchResponse(BaseModel):
+    query: str
+    provider_id: str
+    provider_name: str
+    fallback_used: bool
+    fallback_reason: Optional[str] = None
+    data_freshness: str
+    results: List[GeocodeResultItem]

@@ -1,14 +1,20 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../services/api';
-import { Hospital } from '../types';
-import { AlertTriangle, MapPin, Send, ArrowLeft } from 'lucide-react';
+import { Hospital, GeocodeResultItem } from '../types';
+import { AlertTriangle, MapPin, Send, ArrowLeft, Search, Globe, Navigation } from 'lucide-react';
 
 export const NewEmergencyPage: React.FC = () => {
   const navigate = useNavigate();
   const [hospitals, setHospitals] = useState<Hospital[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+
+  // Global Geocoding Search State
+  const [geoQuery, setGeoQuery] = useState('');
+  const [geoResults, setGeoResults] = useState<GeocodeResultItem[]>([]);
+  const [geoProviderUsed, setGeoProviderUsed] = useState<string | null>(null);
+  const [isSearchingGeo, setIsSearchingGeo] = useState(false);
 
   const [formData, setFormData] = useState({
     patient_name: '',
@@ -35,13 +41,51 @@ export const NewEmergencyPage: React.FC = () => {
     });
   };
 
-  const setPresetLocation = (name: string, lat: number, lon: number, addr: string) => {
+  const setPresetLocation = (_name: string, lat: number, lon: number, addr: string) => {
     setFormData(prev => ({
       ...prev,
       patient_latitude: lat,
       patient_longitude: lon,
       patient_address: addr
     }));
+  };
+
+  const handleGlobalSearch = async () => {
+    if (!geoQuery.trim() || geoQuery.trim().length < 2) return;
+    setIsSearchingGeo(true);
+    try {
+      const res = await api.get(`/routes/geocode?q=${encodeURIComponent(geoQuery.trim())}&limit=5`);
+      setGeoResults(res.data.results || []);
+      setGeoProviderUsed(res.data.provider_name || null);
+    } catch (err) {
+      console.error('Geocode search failed', err);
+    } finally {
+      setIsSearchingGeo(false);
+    }
+  };
+
+  const handleSelectGeoResult = (item: GeocodeResultItem) => {
+    setFormData(prev => ({
+      ...prev,
+      patient_latitude: parseFloat(item.latitude.toFixed(6)),
+      patient_longitude: parseFloat(item.longitude.toFixed(6)),
+      patient_address: item.address
+    }));
+    setGeoResults([]);
+  };
+
+  const handleReverseGeocode = async () => {
+    try {
+      const res = await api.get(
+        `/routes/reverse-geocode?lat=${formData.patient_latitude}&lon=${formData.patient_longitude}`
+      );
+      if (res.data?.address) {
+        setFormData(prev => ({ ...prev, patient_address: res.data.address }));
+        setGeoProviderUsed(res.data.provider_name || null);
+      }
+    } catch (err) {
+      console.error('Reverse geocode error', err);
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -108,7 +152,7 @@ export const NewEmergencyPage: React.FC = () => {
                   name="patient_name"
                   value={formData.patient_name}
                   onChange={handleChange}
-                  placeholder="e.g. John Doe"
+                  placeholder="e.g. Rajeshwar Prasad"
                   className="w-full text-xs p-2.5 border border-slate-300 rounded-lg focus:ring-1 focus:ring-blue-600 focus:outline-none"
                 />
               </div>
@@ -211,6 +255,79 @@ export const NewEmergencyPage: React.FC = () => {
             </div>
 
             <div className="space-y-3">
+              {/* Global Address / Village / City Search Bar */}
+              <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
+                <div className="flex items-center justify-between">
+                  <label className="text-xs font-bold text-slate-700 flex items-center space-x-1.5">
+                    <Globe className="w-3.5 h-3.5 text-blue-600" />
+                    <span>Global Location Search (Any Indian State, Village, Town, or International City)</span>
+                  </label>
+                  {geoProviderUsed && (
+                    <span className="text-[10px] font-mono bg-blue-100 text-blue-800 px-2 py-0.5 rounded">
+                      {geoProviderUsed}
+                    </span>
+                  )}
+                </div>
+                <div className="flex space-x-2">
+                  <div className="relative flex-1">
+                    <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
+                    <input
+                      type="text"
+                      value={geoQuery}
+                      onChange={(e) => setGeoQuery(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          handleGlobalSearch();
+                        }
+                      }}
+                      placeholder="Search e.g. 'Almora, Uttarakhand', 'Kochi, Kerala', 'London, UK'..."
+                      className="w-full pl-8 pr-3 py-2 text-xs border border-slate-300 rounded-lg bg-white focus:ring-1 focus:ring-blue-600 focus:outline-none"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleGlobalSearch}
+                    disabled={isSearchingGeo}
+                    className="px-3.5 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-lg transition disabled:opacity-50"
+                  >
+                    {isSearchingGeo ? 'Searching...' : 'Find Coordinates'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleReverseGeocode}
+                    title="Resolve address from current lat/lon coordinates"
+                    className="px-3 py-2 bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 text-xs font-semibold rounded-lg flex items-center space-x-1 transition"
+                  >
+                    <Navigation className="w-3.5 h-3.5 text-blue-600" />
+                    <span>Lookup Coords</span>
+                  </button>
+                </div>
+
+                {geoResults.length > 0 && (
+                  <div className="bg-white border border-slate-200 rounded-lg divide-y divide-slate-100 max-h-44 overflow-y-auto shadow-sm">
+                    {geoResults.map((item, idx) => (
+                      <button
+                        key={idx}
+                        type="button"
+                        onClick={() => handleSelectGeoResult(item)}
+                        className="w-full text-left px-3 py-2 hover:bg-blue-50 transition flex items-center justify-between text-xs"
+                      >
+                        <div className="pr-3">
+                          <p className="font-semibold text-slate-800 line-clamp-1">{item.address}</p>
+                          <p className="text-[10px] text-slate-500">
+                            {[item.city, item.state, item.country].filter(Boolean).join(', ')}
+                          </p>
+                        </div>
+                        <span className="font-mono text-[10px] text-blue-700 flex-shrink-0">
+                          {item.latitude.toFixed(4)}, {item.longitude.toFixed(4)}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
                   Patient Location / Street Address <span className="text-rose-500">*</span>

@@ -1,42 +1,34 @@
 # Rural Emergency Ambulance Dispatch System (READS)
 
-A modern, production-oriented emergency response and ambulance dispatch platform designed specifically to minimize emergency arrival times in rural and semi-urban regions through automated geospatial intelligence, vehicle capability triage, hospital capacity tracking, and predictive analytics.
+A production-oriented emergency response and ambulance dispatch platform designed to reduce ambulance arrival times across Indian rural, semi-urban, and urban regions through multi-provider geospatial intelligence, automated vehicle capability triage, real-time GPS navigation, geofencing, and predictive analytics.
 
 ---
 
-## 🌟 Core Architecture & Key Features
+## Key Architecture & Features
 
-### 1. Intelligent Ambulance Allocation Engine
-- **Multi-Factor Scoring**: Evaluates candidate units based on:
-  - Estimated travel time and driving distance (computed via OpenStreetMap / OSRM routing with geodesic fallback).
-  - Emergency clinical severity (Level 1 Critical, Level 2 High, Level 3 Medium, Level 4 Low).
-  - Vehicle medical capabilities (ALS vs. BLS vs. PTS; Ventilator, Defibrillator, Cardiac Monitor, Oxygen).
-  - Operational readiness (Fuel level check, driver shift status).
-- **Anti-Conflict Lock**: Strictly prevents assigning an already committed, busy, or maintenance vehicle to multiple active emergency calls.
-- **Transparent Scoring Explanations**: Produces a full score breakdown explaining why a vehicle was selected.
+### 1. Multi-Provider Map, Geocoding & Routing Engine
+- **OpenStreetMap + OSRM (Default, Zero API Key Required)**: Real global road network data, Nominatim forward/reverse geocoding, and OSRM route geometry with alternative routes.
+- **Mapbox Platform (Optional)**: High-DPI custom styles (`Streets`, `Satellite`, `Navigation Day/Night`, `Dark`), Mapbox Geocoding v5, and live traffic-aware `driving-traffic` directions.
+- **Google Maps Platform (Optional)**: Interactive Google Maps JS renderer, global Geocoding API, and live traffic-adjusted Directions (`duration_in_traffic`).
+- **Standardized Provider Interface & Automatic Fallback**: Admin UI (`/settings`) switches the active backend & frontend provider live and automatically falls back if a provider key is missing or unreachable.
 
-### 2. Live Geospatial Tracking & Telemetry
-- Interactive Leaflet-powered command-center map with distinct live status markers (Ambulances 🚑, Emergencies 🚨, Hospitals 🏥).
-- Simulated GPS movement interpolation with realistic bearing, speed, and ETA recalculation.
-- Real-time event notifications via WebSockets.
+### 2. Intelligent Ambulance Allocation Engine
+- Evaluates available fleet units using driving travel time, clinical severity (Critical / High / Medium / Low), vehicle life-support capabilities (ALS / BLS / PTS, Ventilator, Defibrillator, Cardiac Monitor, Oxygen), and operational readiness.
+- Prevents double assignment via strict status locking and produces transparent scoring breakdowns.
 
-### 3. Hospital Capacity & Triage Recommendation
-- Recommends nearest suitable healthcare facilities based on travel time, 24/7 ER availability, ICU surge capacity, catheterization labs, trauma centers, and burn units.
-- Clearly designates simulated telemetry streams.
+### 3. Real-Time GPS Navigation, Geofencing & Public Tracking
+- **Smartphone GPS & Demo Mode**: Mobile-friendly Driver Responder UI (`/driver`) streaming live `navigator.geolocation` coordinates or road-interpolated demo steps.
+- **Voice Turn-by-Turn Guidance**: Web Speech API audio prompts and synthesizer chimes on upcoming turns.
+- **100m Geofencing Auto-Arrival**: Automatically updates status to `ARRIVED_SCENE` / `ARRIVED_HOSPITAL` and broadcasts real-time WebSocket alerts.
+- **SMS / WhatsApp Public Tracking Link**: One-click shareable `/track/:token` page for callers without requiring login.
 
-### 4. AI-Based Demand Forecasting (ML Pipeline)
-- Complete Scikit-Learn `RandomForestRegressor` time-series forecasting model.
-- Analyzes diurnal emergency peaks (morning rush, evening dusk) and meteorology (temperature, precipitation).
-- Forecasts call load across the next 24 hours for proactive resource staging.
-
-### 5. Multi-Role Workspaces
-- **Administrator & Dispatcher**: Command center dashboard, emergency queue, intelligent allocation modal, live tracking, and analytics.
-- **Ambulance Driver / Paramedic**: Mobile-ready responder UI with turn-by-turn navigation links, live GPS simulation, and milestone progression (`EN_ROUTE` -> `ARRIVED_SCENE` -> `PATIENT_ONBOARD` -> `RESOLVED`).
-- **Hospital Triage**: Live bed & ICU capacity manager.
+### 4. Hospital Triage & AI Demand Forecasting
+- Recommends receiving hospitals by ETA, ER availability, ICU capacity, trauma center, cardiac care, and burn unit facilities.
+- Scikit-Learn `RandomForestRegressor` pipeline forecasting 24-hour emergency call demand.
 
 ---
 
-## 🚀 Quick Start Guide (macOS Local Run)
+## Local Development (macOS / Linux)
 
 ### Prerequisites
 - Python 3.10+ (Tested on Python 3.14)
@@ -46,60 +38,64 @@ A modern, production-oriented emergency response and ambulance dispatch platform
 
 ```bash
 cd backend
-
-# Create and activate virtual environment
 python3 -m venv venv
 source venv/bin/activate
-
-# Install dependencies
 pip install -r requirements.txt
 
-# Seed realistic demo database (Users, Hospitals, Fleet, Emergencies)
+# Copy and optionally customize environment variables
+cp .env.example .env
+
+# Seed database (Indian dispatch team, hospitals, ambulances, emergencies)
 PYTHONPATH=. python app/database/seed_data.py
 
 # Start FastAPI server
-PYTHONPATH=. uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+PYTHONPATH=. uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
 ```
 
-The interactive OpenAPI / Swagger documentation will be available at:
-👉 `http://localhost:8000/docs`
+Interactive OpenAPI docs: `http://localhost:8000/docs`
 
 ### 2. Frontend Setup
 
 ```bash
 cd frontend
-
-# Install packages
 npm install
-
-# Run Vite development server
-npm run dev
+npm run dev -- --host 127.0.0.1 --port 3000
 ```
 
-Open your browser at:
-👉 `http://localhost:3000`
+Open `http://localhost:3000`
 
 ---
 
-## 🔑 Demo User Credentials
+## Docker Production Deployment
 
-Use the built-in quick role switcher dropdown in the sidebar or log in using:
-
-| Role | Email | Password | Responsibilities |
-|---|---|---|---|
-| **Administrator** | `admin@reads.org` | `admin123` | System oversight & full fleet control |
-| **Dispatcher** | `dispatcher@reads.org` | `dispatch123` | Emergency intake, AI dispatch allocation |
-| **Ambulance Driver** | `driver1@reads.org` | `driver123` | Paramedic responder UI, milestone tracking |
-| **Hospital Operator** | `hospital@reads.org` | `hosp123` | Bed and ICU capacity updates |
-
----
-
-## 🧪 Automated Testing
-
-Run the automated pytest test suite covering allocation algorithms, duplicate assignment guards, hospital triage, and analytics:
+Build and launch PostgreSQL/PostGIS, FastAPI backend, and Nginx-served React frontend:
 
 ```bash
-PYTHONPATH=backend backend/venv/bin/pytest backend/tests/test_core.py
+# Optional: pass MAP_PROVIDER, MAPBOX_ACCESS_TOKEN, GOOGLE_MAPS_API_KEY in .env
+docker compose up --build -d
 ```
 
-All 9 unit and integration tests validate the business logic, status transitions, and data integrity.
+- Application UI: `http://localhost:3000`
+- Backend API & Docs: `http://localhost:8000/docs`
+- Health Check: `http://localhost:8000/health`
+
+---
+
+## Demo User Credentials
+
+| Role | Name | Email | Password |
+|---|---|---|---|
+| **Administrator** | Rajesh Sharma | `admin@reads.org` | `admin123` |
+| **Dispatcher** | Priya Nair | `dispatcher@reads.org` | `dispatch123` |
+| **Ambulance Driver** | Vikram Singh | `driver1@reads.org` | `driver123` |
+| **Hospital Operator** | Dr. Kavita Rao | `hospital@reads.org` | `hosp123` |
+
+---
+
+## Automated Testing
+
+Run the full backend test suite (core dispatch, hospital triage, GPS telemetry, geofencing, public tracking, and multi-provider maps):
+
+```bash
+PYTHONPATH=backend backend/venv/bin/pytest backend/tests/ -v
+```

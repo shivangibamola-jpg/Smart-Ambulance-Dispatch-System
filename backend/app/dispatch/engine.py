@@ -45,12 +45,13 @@ class IntelligentDispatchEngine:
         requires_cardiac = "cardiac" in emg_type or severity == EmergencySeverity.CRITICAL
 
         for amb in candidate_ambulances:
-            # 1. Routing calculation
+            # 1. Routing calculation via active Map Provider
             route_info = get_route_osrm(
                 amb.current_latitude,
                 amb.current_longitude,
                 patient_lat,
-                patient_lon
+                patient_lon,
+                db=db
             )
             dist_km = route_info["distance_km"]
             time_mins = route_info["duration_mins"]

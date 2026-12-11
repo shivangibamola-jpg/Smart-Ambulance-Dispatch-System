@@ -1,8 +1,11 @@
-import React, { useEffect, useRef } from 'react';
-import { MapContainer, TileLayer, Marker, Popup, Polyline, useMap } from 'react-leaflet';
+import React, { useEffect, useState } from 'react';
+import { MapContainer, TileLayer, Marker, Popup, Polyline, Tooltip, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { Ambulance, EmergencyRequest, Hospital } from '../types';
+import { Ambulance, EmergencyRequest, Hospital, AlternativeRouteItem } from '../types';
+import api from '../services/api';
+import { getWebSocketUrl } from '../services/ws';
+import { GoogleMapRenderer } from './GoogleMapRenderer';
 
 // Fix standard Leaflet default icon bug
 delete (L.Icon.Default.prototype as any)._getIconUrl;
@@ -16,7 +19,9 @@ L.Icon.Default.mergeOptions({
 const MapRecenter: React.FC<{ center: [number, number]; zoom?: number }> = ({ center, zoom }) => {
   const map = useMap();
   useEffect(() => {
-    map.setView(center, zoom || map.getZoom(), { animate: true });
+    if (center && center[0] != null && center[1] != null) {
+      map.setView(center, zoom || map.getZoom(), { animate: true });
+    }
   }, [center, zoom, map]);
   return null;
 };
@@ -135,6 +140,7 @@ interface MapProps {
   emergencies?: EmergencyRequest[];
   hospitals?: Hospital[];
   activeRouteGeometry?: [number, number][];
+  alternativeRoutes?: AlternativeRouteItem[];
   center?: [number, number];
   zoom?: number;
   height?: string;
@@ -149,6 +155,7 @@ export const LiveMap: React.FC<MapProps> = ({
   emergencies = [],
   hospitals = [],
   activeRouteGeometry = [],
+  alternativeRoutes = [],
   center = [28.5800, 77.2500],
   zoom = 11,
   height = '500px',
@@ -157,14 +164,167 @@ export const LiveMap: React.FC<MapProps> = ({
   onSimulateTick,
   followAmbulanceId = null
 }) => {
+  const [mapConfig, setMapConfig] = useState<{
+    map_provider: string;
+    fallback_provider?: string;
+    routing_engine?: string;
+    mapbox_style?: string;
+    enable_traffic?: boolean;
+    mapbox_access_token?: string | null;
+    google_maps_js_key?: string | null;
+    has_google_key: boolean;
+  }>({ map_provider: 'osm_osrm', mapbox_access_token: null, google_maps_js_key: null, has_google_key: false });
+  const [tileStyle, setTileStyle] = useState<'streets' | 'satellite'>('streets');
+  const [googleFallbackNotice, setGoogleFallbackNotice] = useState<string | null>(null);
+
+  const loadMapConfig = () => {
+    api.get('/config/maps')
+      .then(res => {
+        setMapConfig(res.data);
+        setGoogleFallbackNotice(null);
+      })
+      .catch(() => {});
+  };
+
+  useEffect(() => {
+    loadMapConfig();
+
+    let ws: WebSocket | null = null;
+    try {
+      ws = new WebSocket(getWebSocketUrl());
+      ws.onmessage = (event) => {
+        try {
+          const data = JSON.parse(event.data);
+          if (data.event === 'MAP_SETTINGS_UPDATED') {
+            loadMapConfig();
+          }
+        } catch {}
+      };
+    } catch {}
+    return () => {
+      if (ws) ws.close();
+    };
+  }, []);
+
+  // Determine active tile URL and attribution based on provider and selected style
+  const getTileConfig = () => {
+    const isMapbox = mapConfig.map_provider === 'mapbox' && !!mapConfig.mapbox_access_token;
+    if (isMapbox) {
+      const token = mapConfig.mapbox_access_token;
+      const defaultStyle = mapConfig.mapbox_style || 'streets-v12';
+      if (tileStyle === 'satellite') {
+        return {
+          url: `https://api.mapbox.com/styles/v1/mapbox/satellite-streets-v12/tiles/{z}/{x}/{y}?access_token=${token}`,
+          attribution: '&copy; <a href="https://www.mapbox.com/">Mapbox</a> &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+          tileSize: 512,
+          zoomOffset: -1
+        };
+      }
+      return {
+        url: `https://api.mapbox.com/styles/v1/mapbox/${defaultStyle}/tiles/{z}/{x}/{y}?access_token=${token}`,
+        attribution: '&copy; <a href="https://www.mapbox.com/">Mapbox</a> &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+        tileSize: 512,
+        zoomOffset: -1
+      };
+    }
+
+    // Default OSM / Esri Satellite
+    if (tileStyle === 'satellite') {
+      return {
+        url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+        attribution: 'Tiles &copy; Esri &mdash; Source: Esri, Maxar, Earthstar Geographics'
+      };
+    }
+    return {
+      url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+    };
+  };
+
+  const tileLayerInfo = getTileConfig();
+  const useGoogleRenderer =
+    mapConfig.map_provider === 'google' &&
+    !!mapConfig.google_maps_js_key &&
+    !googleFallbackNotice;
+
   // If following an ambulance, center on it
   const followedAmb = followAmbulanceId ? ambulances.find(a => a.id === followAmbulanceId) : null;
-  const effectiveCenter: [number, number] = followedAmb
+  const rawCenter: [number, number] = followedAmb
     ? [followedAmb.current_latitude, followedAmb.current_longitude]
     : center;
+  const effectiveCenter: [number, number] =
+    rawCenter && rawCenter[0] != null && rawCenter[1] != null
+      ? rawCenter
+      : [28.6139, 77.2090];
+
+  const providerBadgeText = useGoogleRenderer
+    ? 'Google Maps Platform'
+    : mapConfig.map_provider === 'mapbox' && mapConfig.mapbox_access_token
+    ? 'Mapbox HD Vector'
+    : 'OpenStreetMap + OSRM';
 
   return (
-    <div style={{ height, width: '100%', borderRadius: '0.75rem', overflow: 'hidden' }} className="shadow-inner border border-slate-200 relative">
+    <div style={{ height, width: '100%', borderRadius: '0.75rem', overflow: 'hidden' }} className="shadow-inner border border-slate-200 relative group">
+      {/* Map Layer Switcher Pill + Active Provider Badge */}
+      <div className="absolute top-3 right-3 z-[1000] flex flex-col items-end">
+        <div className="bg-white/95 backdrop-blur-sm border border-slate-200 rounded-lg shadow-md p-1 flex items-center gap-1 text-xs">
+          <button
+            type="button"
+            onClick={() => setTileStyle('streets')}
+            className={`px-2.5 py-1 rounded font-medium transition-all ${
+              tileStyle === 'streets'
+                ? 'bg-blue-600 text-white shadow-sm'
+                : 'text-slate-600 hover:bg-slate-100'
+            }`}
+          >
+            🗺️ Streets
+          </button>
+          <button
+            type="button"
+            onClick={() => setTileStyle('satellite')}
+            className={`px-2.5 py-1 rounded font-medium transition-all ${
+              tileStyle === 'satellite'
+                ? 'bg-blue-600 text-white shadow-sm'
+                : 'text-slate-600 hover:bg-slate-100'
+            }`}
+          >
+            🛰️ Satellite
+          </button>
+        </div>
+        <span className={`mt-1 text-[10px] font-mono font-semibold px-2 py-0.5 rounded border shadow-sm ${
+          useGoogleRenderer
+            ? 'bg-blue-100 text-blue-800 border-blue-300'
+            : mapConfig.map_provider === 'mapbox' && mapConfig.mapbox_access_token
+            ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+            : 'bg-white/90 text-slate-700 border-slate-300'
+        }`}>
+          {providerBadgeText}
+        </span>
+        {googleFallbackNotice && (
+          <span className="mt-1 text-[10px] bg-amber-100 text-amber-800 border border-amber-300 px-2 py-0.5 rounded shadow-sm max-w-[240px] text-right">
+            {googleFallbackNotice}
+          </span>
+        )}
+      </div>
+
+      {useGoogleRenderer ? (
+        <GoogleMapRenderer
+          apiKey={mapConfig.google_maps_js_key!}
+          ambulances={ambulances}
+          emergencies={emergencies}
+          hospitals={hospitals}
+          activeRouteGeometry={activeRouteGeometry}
+          alternativeRoutes={alternativeRoutes}
+          center={effectiveCenter}
+          zoom={followedAmb ? 14 : zoom}
+          height={height}
+          mapType={tileStyle === 'satellite' ? 'satellite' : 'roadmap'}
+          showTraffic={mapConfig.enable_traffic ?? true}
+          onSelectAmbulance={onSelectAmbulance}
+          onSelectEmergency={onSelectEmergency}
+          onFallbackTriggered={(reason) => setGoogleFallbackNotice(reason)}
+        />
+      ) : (
       <MapContainer
         center={effectiveCenter}
         zoom={zoom}
@@ -173,11 +333,33 @@ export const LiveMap: React.FC<MapProps> = ({
       >
         <MapRecenter center={effectiveCenter} zoom={followedAmb ? 14 : zoom} />
 
-        {/* Clean Carto / OpenStreetMap Base Map */}
+        {/* Dynamic Tile Layer (OSM / Mapbox / Satellite / Dark) */}
         <TileLayer
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+          key={`${mapConfig.map_provider}-${mapConfig.mapbox_style || ''}-${tileStyle}`}
+          attribution={tileLayerInfo.attribution}
+          url={tileLayerInfo.url}
+          {...(tileLayerInfo.tileSize ? { tileSize: tileLayerInfo.tileSize, zoomOffset: tileLayerInfo.zoomOffset } : {})}
         />
+
+        {/* Alternative Routes (Dashed Secondary Corridors) */}
+        {alternativeRoutes && alternativeRoutes.map((alt, idx) => (
+          alt.geometry && alt.geometry.length > 1 ? (
+            <Polyline
+              key={`alt-route-${idx}`}
+              positions={alt.geometry}
+              color="#64748b"
+              weight={4}
+              opacity={0.7}
+              dashArray="8, 8"
+            >
+              <Tooltip sticky>
+                <div className="text-[11px] font-semibold">
+                  {alt.summary}: {alt.distance_km} km • {alt.duration_mins} mins
+                </div>
+              </Tooltip>
+            </Polyline>
+          ) : null
+        ))}
 
         {/* Google Maps / Apple Maps Style Active Navigation Polyline */}
         {activeRouteGeometry && activeRouteGeometry.length > 0 && (
@@ -319,6 +501,7 @@ export const LiveMap: React.FC<MapProps> = ({
           </Marker>
         ))}
       </MapContainer>
+      )}
     </div>
   );
 };

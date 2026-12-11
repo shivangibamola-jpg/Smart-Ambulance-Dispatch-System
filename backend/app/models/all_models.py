@@ -5,6 +5,7 @@ from sqlalchemy.orm import relationship
 from app.database.session import Base
 
 class UserRole(str, enum.Enum):
+    USER = "USER"
     ADMIN = "ADMIN"
     DISPATCHER = "DISPATCHER"
     DRIVER = "DRIVER"
@@ -141,6 +142,8 @@ class EmergencyRequest(Base):
     medical_notes = Column(Text, nullable=True)
     
     destination_hospital_id = Column(Integer, ForeignKey("hospitals.id"), nullable=True)
+    requester_user_id = Column(Integer, ForeignKey("users.id"), nullable=True)
+    tracking_token = Column(String(64), unique=True, index=True, nullable=True) # Public tracking token for caller/patient
     created_at = Column(DateTime, default=datetime.utcnow)
     dispatched_at = Column(DateTime, nullable=True)
     resolved_at = Column(DateTime, nullable=True)
@@ -199,3 +202,19 @@ class EmergencyHistory(Base):
     timestamp = Column(DateTime, default=datetime.utcnow)
 
     emergency = relationship("EmergencyRequest", back_populates="history")
+
+class MapSettings(Base):
+    __tablename__ = "map_settings"
+
+    id = Column(Integer, primary_key=True, index=True)
+    default_provider = Column(String(50), default="osm_osrm", nullable=False)   # "osm_osrm" | "mapbox" | "google"
+    fallback_provider = Column(String(50), default="osm_osrm", nullable=False)  # "osm_osrm" | "mapbox" | "google"
+    routing_engine = Column(String(50), default="auto", nullable=False)         # "auto" | "osrm" | "mapbox" | "google"
+    mapbox_style = Column(String(100), default="streets-v12", nullable=False)
+    enable_traffic = Column(Boolean, default=True)
+    enable_alternatives = Column(Boolean, default=True)
+    google_maps_api_key = Column(String(255), nullable=True)
+    mapbox_access_token = Column(String(255), nullable=True)
+    osrm_url = Column(String(255), default="https://router.project-osrm.org", nullable=False)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    updated_by_user_id = Column(Integer, ForeignKey("users.id"), nullable=True)

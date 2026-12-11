@@ -2,7 +2,7 @@ export interface User {
   id: number;
   email: string;
   full_name: string;
-  role: 'ADMIN' | 'DISPATCHER' | 'DRIVER' | 'HOSPITAL_OPERATOR';
+  role: 'USER' | 'ADMIN' | 'DISPATCHER' | 'DRIVER' | 'HOSPITAL_OPERATOR';
   phone_number?: string;
   is_active: boolean;
   created_at: string;
@@ -86,6 +86,8 @@ export interface EmergencyRequest {
   destination_hospital_name?: string;
   assigned_ambulance_id?: number;
   assigned_ambulance_vehicle?: string;
+  tracking_token?: string;
+  tracking_url?: string;
   created_at: string;
   dispatched_at?: string;
   resolved_at?: string;
@@ -100,6 +102,14 @@ export interface NavigationInstruction {
   modifier?: string;
 }
 
+export interface AlternativeRouteItem {
+  route_index: number;
+  summary: string;
+  distance_km: number;
+  duration_mins: number;
+  geometry: [number, number][];
+}
+
 export interface NavigationRouteResponse {
   ambulance_id: number;
   vehicle_number: string;
@@ -110,6 +120,7 @@ export interface NavigationRouteResponse {
   destination_longitude: number;
   distance_remaining_km: number;
   duration_remaining_mins: number;
+  traffic_duration_mins?: number | null;
   estimated_arrival_time: string;
   current_speed_kmh: number;
   current_heading_deg: number;
@@ -118,12 +129,44 @@ export interface NavigationRouteResponse {
   is_stale: boolean;
   last_gps_update?: string | null;
   traffic_adjusted: boolean;
+  provider_id?: string;
+  provider_name?: string;
   traffic_provider: string;
+  data_freshness?: string | null;
+  fallback_used?: boolean;
+  fallback_reason?: string | null;
   geometry: [number, number][];
+  alternative_routes?: AlternativeRouteItem[];
   instructions: NavigationInstruction[];
   google_maps_deeplink: string;
   apple_maps_deeplink: string;
   route_deviation_warning: boolean;
+}
+
+export interface MapSettingsConfig {
+  default_provider: 'osm_osrm' | 'mapbox' | 'google';
+  fallback_provider: 'osm_osrm' | 'mapbox' | 'google';
+  routing_engine: 'auto' | 'osrm' | 'mapbox' | 'google';
+  mapbox_style: string;
+  enable_traffic: boolean;
+  enable_alternatives: boolean;
+  osrm_url: string;
+  has_google_key: boolean;
+  has_mapbox_token: boolean;
+  google_api_key_masked?: string | null;
+  mapbox_token_masked?: string | null;
+  updated_at?: string | null;
+}
+
+export interface GeocodeResultItem {
+  latitude: number;
+  longitude: number;
+  address: string;
+  city?: string | null;
+  state?: string | null;
+  country?: string | null;
+  provider_name: string;
+  data_freshness: string;
 }
 
 export interface DispatchRecommendation {

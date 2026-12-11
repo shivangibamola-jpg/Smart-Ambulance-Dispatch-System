@@ -1,11 +1,13 @@
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, WebSocket, WebSocketDisconnect, Depends
 from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy.orm import Session
 from app.core.config import settings
-from app.database.session import engine, Base
+from app.database.session import engine, Base, get_db
 from app.api.endpoints import (
-    auth, emergencies, ambulances, dispatch, hospitals, routes, driver, analytics
+    auth, emergencies, ambulances, dispatch, hospitals, routes, driver, analytics, settings as map_settings_router, rider
 )
 from app.services.websocket_manager import ws_manager
+from app.services.map_providers import map_provider_manager
 import logging
 
 logging.basicConfig(level=logging.INFO)
@@ -38,6 +40,8 @@ app.include_router(hospitals.router, prefix=settings.API_V1_STR)
 app.include_router(routes.router, prefix=settings.API_V1_STR)
 app.include_router(driver.router, prefix=settings.API_V1_STR)
 app.include_router(analytics.router, prefix=settings.API_V1_STR)
+app.include_router(map_settings_router.router, prefix=settings.API_V1_STR)
+app.include_router(rider.router, prefix=settings.API_V1_STR)
 
 @app.websocket("/ws")
 async def websocket_endpoint(websocket: WebSocket):
@@ -59,4 +63,32 @@ def health_check():
         "status": "online",
         "version": settings.VERSION,
         "docs": "/docs"
+    }
+
+@app.get("/health")
+def container_health_check():
+    return {"status": "healthy"}
+
+@app.get("/api/config/maps")
+def get_map_config(db: Session = Depends(get_db)):
+    """
+    Returns public mapping configuration for client interactive map rendering
+    based on runtime MapSettings (DB) and .env fallback.
+    """
+    cfg = map_provider_manager.get_effective_settings(db)
+    active_provider = cfg["default_provider"]
+    g_key = cfg.get("google_maps_api_key") or ""
+    m_tok = cfg.get("mapbox_access_token") or ""
+
+    return {
+        "map_provider": active_provider,
+        "fallback_provider": cfg["fallback_provider"],
+        "routing_engine": cfg["routing_engine"],
+        "mapbox_style": cfg["mapbox_style"],
+        "enable_traffic": cfg["enable_traffic"],
+        "enable_alternatives": cfg["enable_alternatives"],
+        "mapbox_access_token": m_tok if m_tok else None,
+        "google_maps_js_key": g_key if (active_provider == "google" and g_key) else None,
+        "has_google_key": bool(g_key),
+        "has_mapbox_token": bool(m_tok),
     }

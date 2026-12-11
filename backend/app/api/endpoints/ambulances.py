@@ -13,6 +13,8 @@ from app.schemas.all_schemas import (
 )
 from app.services.websocket_manager import ws_manager
 from app.services.routing import get_turn_by_turn_osrm, check_route_deviation, calculate_bearing
+from app.services.map_providers import map_provider_manager
+from app.services.geofence import evaluate_ambulance_geofence
 from app.api.endpoints.auth import get_current_user
 
 router = APIRouter(prefix="/ambulances", tags=["Ambulances & GPS Tracking"])
@@ -102,6 +104,7 @@ def get_ambulance_location(id: int, db: Session = Depends(get_db)):
 async def update_ambulance_location(
     id: int,
     loc_in: AmbulanceLocationUpdate,
+    resolve_address: bool = Query(False, description="Reverse-geocode coordinates into human-readable address"),
     db: Session = Depends(get_db)
 ):
     """
@@ -145,6 +148,14 @@ async def update_ambulance_location(
     amb.last_gps_timestamp = incoming_timestamp
     amb.updated_at = now
 
+    if resolve_address:
+        try:
+            rev = map_provider_manager.reverse_geocode(loc_in.latitude, loc_in.longitude, db=db)
+            if rev.get("address"):
+                amb.current_address = rev["address"][:250]
+        except Exception:
+            pass
+
     # Store history breadcrumb
     loc_history = AmbulanceLocationHistory(
         ambulance_id=amb.id,
@@ -174,6 +185,12 @@ async def update_ambulance_location(
         "is_stale": False,
         "last_gps_timestamp": amb.last_gps_timestamp.isoformat()
     })
+
+    # Evaluate Geofence (100m auto-arrival to Patient Scene or Hospital)
+    try:
+        await evaluate_ambulance_geofence(amb, db)
+    except Exception as ge:
+        pass
 
     return amb
 
@@ -221,12 +238,13 @@ def get_ambulance_navigation_route(id: int, db: Session = Depends(get_db)):
             dest_lon = emergency.patient_longitude
             dest_name = f"Patient Emergency ({emergency.patient_address})"
 
-    # Calculate turn-by-turn road route
+    # Calculate turn-by-turn road route using active configured provider
     route_data = get_turn_by_turn_osrm(
         amb.current_latitude,
         amb.current_longitude,
         dest_lat,
-        dest_lon
+        dest_lon,
+        db=db
     )
 
     now = datetime.now(timezone.utc)
@@ -255,6 +273,7 @@ def get_ambulance_navigation_route(id: int, db: Session = Depends(get_db)):
         destination_longitude=dest_lon,
         distance_remaining_km=route_data["distance_km"],
         duration_remaining_mins=route_data["duration_mins"],
+        traffic_duration_mins=route_data.get("traffic_duration_mins"),
         estimated_arrival_time=eta_time,
         current_speed_kmh=amb.current_speed_kmh or 0.0,
         current_heading_deg=amb.current_heading_deg or 0.0,
@@ -263,8 +282,14 @@ def get_ambulance_navigation_route(id: int, db: Session = Depends(get_db)):
         is_stale=stale,
         last_gps_update=(amb.last_gps_timestamp or amb.updated_at).isoformat() if (amb.last_gps_timestamp or amb.updated_at) else None,
         traffic_adjusted=route_data.get("traffic_adjusted", False),
+        provider_id=route_data.get("provider_id", "osm_osrm"),
+        provider_name=route_data.get("provider_name", "OSRM OpenStreetMap Road Network"),
         traffic_provider=route_data.get("traffic_provider", "OSRM Standard"),
+        data_freshness=route_data.get("data_freshness"),
+        fallback_used=route_data.get("fallback_used", False),
+        fallback_reason=route_data.get("fallback_reason"),
         geometry=route_data["geometry"],
+        alternative_routes=route_data.get("alternative_routes", []),
         instructions=route_data.get("instructions", []),
         google_maps_deeplink=google_deeplink,
         apple_maps_deeplink=apple_deeplink,

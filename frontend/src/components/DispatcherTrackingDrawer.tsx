@@ -140,9 +140,26 @@ export const DispatcherTrackingDrawer: React.FC<Props> = ({
               <div className="text-right">
                 <span className="text-xl font-bold text-slate-800">{routeInfo.distance_remaining_km}</span>
                 <span className="text-xs text-slate-500 ml-1">km</span>
-                <p className="text-[10px] text-slate-400">{routeInfo.traffic_provider}</p>
+                <p className="text-[10px] text-slate-400">{routeInfo.provider_name || routeInfo.traffic_provider}</p>
+                {routeInfo.fallback_used && (
+                  <p className="text-[10px] text-amber-600 font-semibold">Fallback Active</p>
+                )}
               </div>
             </div>
+
+            {routeInfo.alternative_routes && routeInfo.alternative_routes.length > 0 && (
+              <div className="pt-2 border-t border-blue-100 space-y-1">
+                <span className="text-[10px] font-bold text-blue-800 uppercase tracking-wider">
+                  Alternative Routes ({routeInfo.alternative_routes.length})
+                </span>
+                {routeInfo.alternative_routes.map((alt) => (
+                  <div key={alt.route_index} className="text-[11px] flex items-center justify-between text-slate-600 bg-white/80 px-2 py-1 rounded border border-blue-100">
+                    <span className="truncate pr-2">{alt.summary}</span>
+                    <span className="font-mono font-semibold flex-shrink-0">{alt.distance_km} km • {alt.duration_mins}m</span>
+                  </div>
+                ))}
+              </div>
+            )}
 
             {/* Destination summary */}
             <div className="pt-2 border-t border-blue-100 text-xs text-slate-700 flex items-start space-x-2">

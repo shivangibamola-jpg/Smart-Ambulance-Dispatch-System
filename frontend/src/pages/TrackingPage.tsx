@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import api from '../services/api';
+import { getWebSocketUrl } from '../services/ws';
 import { LiveMap } from '../maps/LiveMap';
 import { DispatcherTrackingDrawer } from '../components/DispatcherTrackingDrawer';
-import { Ambulance, EmergencyRequest, Hospital } from '../types';
+import { Ambulance, EmergencyRequest, Hospital, AlternativeRouteItem } from '../types';
 import { RefreshCw, Play, ShieldAlert, Navigation, Radio, Compass } from 'lucide-react';
 
 export const TrackingPage: React.FC = () => {
@@ -11,6 +12,7 @@ export const TrackingPage: React.FC = () => {
   const [hospitals, setHospitals] = useState<Hospital[]>([]);
   const [selectedAmbulance, setSelectedAmbulance] = useState<Ambulance | null>(null);
   const [activeRoute, setActiveRoute] = useState<[number, number][]>([]);
+  const [alternativeRoutes, setAlternativeRoutes] = useState<AlternativeRouteItem[]>([]);
   const [isAutoSimulating, setIsAutoSimulating] = useState(false);
 
   const fetchData = async () => {
@@ -37,8 +39,7 @@ export const TrackingPage: React.FC = () => {
     fetchData();
 
     // WebSocket real-time updates
-    const wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-    const wsUrl = `${wsProtocol}//${window.location.hostname}:8000/ws`;
+    const wsUrl = getWebSocketUrl();
     let ws: WebSocket;
 
     try {
@@ -94,6 +95,7 @@ export const TrackingPage: React.FC = () => {
     try {
       const rRes = await api.get(`/ambulances/${amb.id}/route`);
       setActiveRoute(rRes.data.geometry || []);
+      setAlternativeRoutes(rRes.data.alternative_routes || []);
     } catch (e) {
       console.error(e);
     }
@@ -219,6 +221,7 @@ export const TrackingPage: React.FC = () => {
               emergencies={emergencies.filter(e => e.status !== 'RESOLVED' && e.status !== 'CANCELLED')}
               hospitals={hospitals}
               activeRouteGeometry={activeRoute}
+              alternativeRoutes={alternativeRoutes}
               height="530px"
               onSelectAmbulance={handleSelectAmbulance}
               onSimulateTick={handleSimulateStep}
@@ -245,6 +248,7 @@ export const TrackingPage: React.FC = () => {
           onClose={() => {
             setSelectedAmbulance(null);
             setActiveRoute([]);
+            setAlternativeRoutes([]);
           }}
           onSimulateTick={handleSimulateStep}
         />

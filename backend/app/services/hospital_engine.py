@@ -32,12 +32,13 @@ class HospitalRecommendationEngine:
         requires_burn = "burn" in emg_type
 
         for hosp in hospitals:
-            # Route / travel time
+            # Route / travel time via active Map Provider
             route = get_route_osrm(
                 emergency.patient_latitude,
                 emergency.patient_longitude,
                 hosp.latitude,
-                hosp.longitude
+                hosp.longitude,
+                db=db
             )
             dist_km = route["distance_km"]
             time_mins = route["duration_mins"]

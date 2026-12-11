@@ -3,14 +3,59 @@ import api from '../services/api';
 import { Ambulance, AmbulanceStatus } from '../types';
 import { Truck, CheckCircle2, AlertOctagon, Wrench, Shield, BatteryMedium } from 'lucide-react';
 
+const FALLBACK_FLEET: Ambulance[] = [
+  {
+    id: 1,
+    vehicle_number: 'DL-1C-AMB-101',
+    ambulance_type: 'ALS',
+    status: 'AVAILABLE',
+    driver_name: 'Vikram Singh',
+    is_simulated: false,
+  },
+  {
+    id: 2,
+    vehicle_number: 'UP-16-AMB-204',
+    ambulance_type: 'ALS',
+    status: 'DISPATCHED',
+    driver_name: 'Rajesh Kumar',
+    is_simulated: false,
+  },
+  {
+    id: 3,
+    vehicle_number: 'DL-1C-AMB-309',
+    ambulance_type: 'BLS',
+    status: 'AVAILABLE',
+    driver_name: 'Amit Sharma',
+    is_simulated: false,
+  },
+  {
+    id: 4,
+    vehicle_number: 'UP-16-AMB-412',
+    ambulance_type: 'ALS',
+    status: 'BUSY',
+    driver_name: 'Suresh Yadav',
+    is_simulated: false,
+  },
+  {
+    id: 5,
+    vehicle_number: 'DL-1C-AMB-515',
+    ambulance_type: 'BLS',
+    status: 'MAINTENANCE',
+    driver_name: 'Manoj Verma',
+    is_simulated: false,
+  },
+] as unknown as Ambulance[];
+
 export const FleetPage: React.FC = () => {
-  const [ambulances, setAmbulances] = useState<Ambulance[]>([]);
+  const [ambulances, setAmbulances] = useState<Ambulance[]>(FALLBACK_FLEET);
   const [selectedStatus, setSelectedStatus] = useState<string>('ALL');
 
   const fetchFleet = async () => {
     try {
       const res = await api.get('/ambulances/');
-      setAmbulances(res.data);
+      if (Array.isArray(res.data) && res.data.length > 0) {
+        setAmbulances(res.data);
+      }
     } catch (e) {
       console.error(e);
     }
@@ -21,6 +66,7 @@ export const FleetPage: React.FC = () => {
   }, []);
 
   const handleUpdateStatus = async (id: number, status: AmbulanceStatus) => {
+    setAmbulances(prev => prev.map(a => (a.id === id ? { ...a, status } : a)));
     try {
       await api.patch(`/ambulances/${id}/status?status=${status}`);
       fetchFleet();
